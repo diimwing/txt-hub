@@ -43,14 +43,7 @@ function createService(baseUrl: string): TurndownService {
 
   // turndown escapes every `[`, `]`, `-`, `+`, `.`… which turns 「[福岡]」 into 「\[福岡\]」 and
   // pollutes AI input and search. Only escape what would actually change the structure.
-  td.escape = (text: string) =>
-    text
-      .replace(/\\/g, '\\\\')
-      .replace(/([*_`])/g, '\\$1')
-      .replace(/^(\s*)([#>])/gm, '$1\\$2')
-      .replace(/^(\s*)([-+])(\s)/gm, '$1\\$2$3')
-      .replace(/^(\s*\d+)\.(\s)/gm, '$1\\.$2')
-      .replace(/\]\(/g, ']\\(');
+  td.escape = escapeMarkdown;
 
   // Collapse all heading levels to `##`.
   td.addRule('heading', {
@@ -96,6 +89,48 @@ function createService(baseUrl: string): TurndownService {
   td.addRule('hr', { filter: 'hr', replacement: () => '\n\n' });
 
   return td;
+}
+
+/**
+ * Escapes only what would change the Markdown structure of plain text:
+ * `\`, `*`, backticks, `_` that is not inside a word (`TOMORROW_X_TOGETHER` stays as is),
+ * line-start `>`, line-start `#` that would form a heading (`#TXT` hashtags stay as is),
+ * line-start `-`/`+`/`1.` list markers, and `](` that would form a link.
+ */
+export function escapeMarkdown(text: string): string {
+  return text
+    .replace(/\\/g, '\\\\')
+    .replace(/([*`])/g, '\\$1')
+    .replace(/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, '\\_')
+    .replace(/^(\s*)>/gm, '$1\\>')
+    .replace(/^(\s*)(#{1,6})(\s|$)/gm, '$1\\$2$3')
+    .replace(/^(\s*)([-+])(\s)/gm, '$1\\$2$3')
+    .replace(/^(\s*\d+)\.(\s)/gm, '$1\\.$2')
+    .replace(/\]\(/g, ']\\(');
+}
+
+const BARE_URL = /https?:\/\/[^\s<>()\[\]"'`]+[^\s<>()\[\]"'`.,;:!?、。」』）]/g;
+
+/**
+ * Plain text (e.g. a YouTube description) → simplified Markdown (SPEC 10.8):
+ * every line break kept as "\n", blank lines as paragraph breaks, bare http(s) URLs
+ * turned into links, everything else escaped so it renders as the original text.
+ */
+export function textToMarkdown(text: string, opts: { maxChars?: number } = {}): string {
+  const normalized = text
+    .replace(/\r\n?/g, '\n')
+    .replace(/ /g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  // Swap URLs for placeholders so escaping sees whole lines, then put them back as links.
+  const urls: string[] = [];
+  const masked = normalized.replace(BARE_URL, (u) => `${urls.push(u) - 1}`);
+  const out = escapeMarkdown(masked).replace(/(\d+)/g, (_, i: string) => {
+    const u = urls[Number(i)] ?? '';
+    return `[${u}](${u})`;
+  });
+  return truncate(out, opts.maxChars ?? MAX_BODY_CHARS);
 }
 
 /** Returns an absolute http(s) URL, or null for javascript:, mailto:, invalid, etc. */

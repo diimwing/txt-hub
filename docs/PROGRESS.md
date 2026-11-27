@@ -1,12 +1,13 @@
 # PROGRESS
 
 ## 目前進度
-Phase 1 第 2 步完成。下一步：第 3 步 `youtube-txt`、`youtube-hybe` fetcher。
+Phase 1 第 3 步完成。下一步：第 4 步 `news-tw`、`news-kr`、`news-jp` fetcher + 相似標題合併。
 
 ## 已完成
 - **第 1 步：monorepo、shared 型別、CLAUDE.md**：建立 pnpm workspace（`packages/shared`、`packages/fetcher`、`packages/web` 空殼），照 SPEC 第 6 章寫 `packages/shared/src/types.ts`，`fetcher` 加入 `sources/types.ts` 和讀取 `config/` 的 `config.ts`。驗證：`pnpm test` 14 個測試全過（列舉不重複、數量符合 SPEC；真實 `config/` 只有已知來源 ID、只啟用 Phase 1、`ai` 區塊沒有 model）；`pnpm typecheck` 通過，並用一行故意的型別錯誤確認 `tsc` 會擋下。
 - **第 2 步：`jp-official` fetcher + fixture 測試**：先把真實的列表頁和兩篇內頁存成 `packages/fetcher/test/fixtures/jp-official/`，再寫 parser（`src/sources/jp-official.ts`）、共用 HTTP client（`src/http.ts`）、HTML 轉簡化 Markdown（`src/markdown.ts`）、圖片過濾（`src/images.ts`）。驗證：`pnpm test` 38 個測試全過（fixture 解析出 10 則、分類標籤、JST 日期、Markdown 內文、內文圖片；HTTP 重試／逾時／同網域間隔／5 MB 上限；單篇內頁失敗不影響其他篇；列表解析不到時丟錯）；`pnpm typecheck` 通過；測試通過後用真實網路跑一次，抓到當天 2 篇，內文與圖片正確。
   - 補充修正：用 fixture 做前端預覽時，發現 `<br><br>`（段落間空行）被轉成單一 `\n`，段落黏在一起。已修正，並加測試（39 個測試全過）。
+- **第 3 步：`youtube-txt`、`youtube-hybe` fetcher**：先把兩個頻道真實的 RSS 存成 `packages/fetcher/test/fixtures/youtube/`（2026-11-28，各 15 則，含 Shorts），再寫共用的 `src/sources/youtube.ts`（兩個來源只差 `channelId`），以及純文字轉簡化 Markdown 的 `textToMarkdown`（`src/markdown.ts`）。驗證：`pnpm test` 53 個測試全過（fixture 解析出 15 則、影片 ID 不重複、一般影片與 Shorts 的網址、作者、縮圖尺寸、XML 實體解碼、空描述、缺欄位時的備用網址；說明文字的換行／連結／hashtag；直播標題判斷不誤判 OLIVE；`since` 往前 24 小時的時間窗；RSS 失敗或解析不到時丟錯）；`pnpm typecheck` 通過；用真實網路跑一次，TXT 頻道 15 則、HYBE 頻道 1 則（`since` 設 3 天前），標題、縮圖、說明文字正確。
 
 ## 決策紀錄
 ### 第 1 步
@@ -41,8 +42,23 @@ Phase 1 第 2 步完成。下一步：第 3 步 `youtube-txt`、`youtube-hybe` f
 - **turndown 需要 DOM 型別**：fetcher 的 tsconfig 加 `lib: DOM`（只影響型別，不影響執行）。
 - **開啟 `erasableSyntaxOnly`**：Node 26 可以直接執行 `.ts`，但只支援「去掉型別就能跑」的語法（不能用 enum、constructor 參數屬性）。開這個選項讓 tsc 提早擋下，之後管線可以直接用 `node` 執行，不需要 tsx。
 
+### 第 3 步
+- **兩個 YouTube 來源共用一個實作**（`createYouTubeFetcher(id, deps)`），差別只在 config 的 `channelId`。之後 `watch` 的 YouTube 頻道／播放清單（5.10）也可以重用 `parseFeed`。
+- **關鍵字過濾不放在 fetcher**：SPEC 第 7 章把它列為管線的 filter 階段（第 5 步），新聞、IG 也要用，做成一份共用實作。所以 `youtube-hybe` fetcher 目前回傳頻道的全部影片，過濾等 filter 階段做好才生效。
+- **時間窗是 `since` 往前 24 小時**：影片有時會比 `published` 時間晚一段才出現在 RSS；如果只收 `published ≥ since`，上次執行之後才出現、但 `published` 比上次執行早的影片會永遠漏掉。RSS 不管收幾則都只有一次請求，重複的由 dedupe 丟掉。
+- **直播／首播判斷結果放在 `sourceLabel`**（`[ LIVE ]`、`[ PREMIERE ]`）：`RawItem` 沒有專用欄位，`sourceLabel` 本來就是「給 AI 參考的來源標籤」。英文關鍵字用整詞比對，避免 OLIVE、DELIVERY 誤判。fixture 裡沒有直播影片，這部分只有單元測試。
+- **縮圖用 RSS 的 `media:thumbnail`**（480×360，主機名稱會是 i1～i4.ytimg.com，照原樣存）；沒有的話用 `https://i.ytimg.com/vi/{id}/hqdefault.jpg`。
+- **Shorts 照原樣收錄，網址保留 `/shorts/{id}`**：SPEC 沒提，先不過濾（見「待解決」）。
+- **說明文字轉 Markdown**：每個換行保留成 `\n`，空行變段落，網址轉成連結。hashtag（`#TXT`）和字中間的底線（`TOMORROW_X_TOGETHER`）不跳脫，因為它們不會改變 Markdown 結構；只有「`#` 加空白」的標題寫法才跳脫。這條規則同時套用到 jp-official 的 HTML 轉換。
+- **RSS 解析不到任何一則就丟錯**：頻道 RSS 一定有影片，0 則代表格式變了或拿到錯誤頁，讓管線記錄來源失敗。
+
 ## 待解決
 - **第 6 步要做（擁有者決定延後）**：在 `FetchContext` 加 `isKnown(externalId)`，讓 jp-official 跳過已經存過的文章、不重抓內頁。目前管線每 30 分鐘跑一次，當天有 2 篇時一天會抓 96 次內頁，最壞（10 篇都是當天）480 次。要改 SPEC 5.2 的介面。
+- **第 3 步發現，需要擁有者決定**：
+  1. **Shorts 要不要收**：TXT 頻道 RSS 的 15 則裡有 10 則是 Shorts。有些 Shorts 跟一般影片是同一支預告（例如 `'2027 SEASON'S GREETINGS' HIGHLIGHT TEASER` 同時有一般影片版和 Shorts 版），HYBE 頻道的 MV 也都是兩版各一則，列表上會看到重複的標題。
+  2. **`youtube-hybe` 的關鍵字比對範圍**：SPEC 5.3 寫「標題或描述」。但 CORTIS 的徵選影片（`7DEfcJ1kzGg`）描述結尾有 `#TXT` hashtag，比對描述的話會被當成 TXT 影片收錄。建議：只比對標題，或比對描述時忽略 hashtag。做 filter 階段時決定。
+  3. **`keywords.json` 沒有分開團名和成員名**：`memberOnlyRequiresGroupContext` 需要知道哪些詞是成員名，但目前 `include` 是一份混在一起的清單。建議拆成 `group` 和 `members` 兩個陣列（要改 config 和 `KeywordsConfig` 型別）。做 filter 階段時決定。
+  4. **TXT 頻道每支影片的說明文字幾乎都是同一段社群連結**（約 790 字）：超過 8.1 摘要門檻的 400 字，第 5 步 AI 會對每支影片產生無意義的摘要。建議 YouTube 不做摘要，或把固定的連結段落去掉後再算字數。第 5 步時決定。
 - **第 8 步要問**：窄螢幕時側欄「移到上方」（設計稿 README）還是「收合」（SPEC 10.3）。
 
 ## SPEC 變更
@@ -64,3 +80,4 @@ Phase 1 第 2 步完成。下一步：第 3 步 `youtube-txt`、`youtube-hybe` f
   - 5.4：分類標籤是標題旁的獨立元素，不從標題切方括號；只抓列表第一頁，10 則全在範圍內時記 warn。
   - 5.9 表格 txt-official.jp 列：改成內文 `<img>` 最多 4 張、第一張當縮圖；`og:image` 只在 `og:url` 是文章本身時才用；沒有圖就不顯示縮圖。
   - 10.8「全文的資料格式」：段落內換行存 `\n`、段落間 `\n\n`，連續兩個以上 `<br>` 視為段落分隔；前端 renderer 開 `breaks: true`；AI 翻譯也要保留換行。
+- 第 3 步：沒有修改 SPEC（需要決定的事見「待解決」）。
