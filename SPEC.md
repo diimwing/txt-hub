@@ -174,7 +174,7 @@ export interface RawItem {
 
 - RSS：`https://www.youtube.com/feeds/videos.xml?channel_id={CHANNEL_ID}`
 - 每次回傳最新 15 部影片；`externalId` = 影片 ID。
-- `youtube-hybe` 是多藝人頻道：標題或描述必須符合 `config/keywords.json` 才收錄。
+- `youtube-hybe` 是多藝人頻道：**標題**必須符合 `config/keywords.json` 才收錄。不比對描述：描述常帶其他藝人的 hashtag，例如 CORTIS 的徵選影片描述結尾有 `#TXT`。
 - 判斷直播／首播：RSS 不區分。Phase 1 先用標題關鍵字判斷（`LIVE`、`라이브`、`生配信`、`Premiere`）；之後可改用 YouTube Data API 的 `liveBroadcastContent`。
 
 ### 5.4 txt-official.jp（P1）
@@ -376,7 +376,7 @@ export interface Item {
     priority: Priority;
     titleZh: string;        // 標題的繁中翻譯（原文是繁中時與 title 相同）
     bodyZh?: string;        // 全文繁中翻譯；body 不存在時省略
-    summaryZh?: string[];   // body 超過 400 字才產生，3～5 點
+    summaryZh?: string[];   // body 超過 400 字才產生，3～5 點；YouTube 影片不產生（8.3）
     tags: string[];         // 例如成員名、城市、活動名
     members?: Member[];     // 涉及的成員；全員時省略
     eventIds?: string[];    // 從內容抽出的時效事件，對應 events.json
@@ -575,6 +575,7 @@ export interface LLMProvider {
   - `normal`：一般影片、成員貼文。
   - `low`：新聞重複報導、轉載。
 - `summaryZh` 只有在原文超過 400 字時才產生；否則回傳空陣列。
+- YouTube 影片（`youtube-txt`、`youtube-hybe`，以及 YouTube 類型的 `manual`／`watch`）一律不產生 `summaryZh`：說明文字大多是固定的社群連結，摘要沒有意義。說明文字仍照常翻譯。
 
 ### 8.4 失敗處理
 - JSON 解析失敗：重試 1 次並附上錯誤訊息；仍失敗就把 `ai` 留成 `null`，下次再試。
