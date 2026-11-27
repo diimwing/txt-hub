@@ -36,6 +36,11 @@ describe('config/', () => {
     for (const e of sources.news.excludeOutlets) expect(typeof e === 'string' && e.trim() !== '').toBe(true);
   });
 
+  it('ai.requestsPerMinute is a positive number', async () => {
+    const { sources } = await loadConfig();
+    expect(sources.ai.requestsPerMinute).toBeGreaterThan(0);
+  });
+
   it('config does not contain an AI model name (must come from AI_MODEL env)', async () => {
     const { sources } = await loadConfig();
     expect(sources.ai).not.toHaveProperty('model');

@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## 目前進度
-Phase 1 第 4 步完成。下一步：第 5 步 AI enrich（Gemini provider）。
+Phase 1 第 5 步程式與測試完成，**還沒用真實的 Gemini API 跑過**（本機沒有 `GEMINI_API_KEY`，見「待解決」）。真實 API 驗證後進行第 6 步 store + state + 本機 `--dry-run`。
 
 ## 已完成
 - **第 1 步：monorepo、shared 型別、CLAUDE.md**：建立 pnpm workspace（`packages/shared`、`packages/fetcher`、`packages/web` 空殼），照 SPEC 第 6 章寫 `packages/shared/src/types.ts`，`fetcher` 加入 `sources/types.ts` 和讀取 `config/` 的 `config.ts`。驗證：`pnpm test` 14 個測試全過（列舉不重複、數量符合 SPEC；真實 `config/` 只有已知來源 ID、只啟用 Phase 1、`ai` 區塊沒有 model）；`pnpm typecheck` 通過，並用一行故意的型別錯誤確認 `tsc` 會擋下。
@@ -10,6 +10,7 @@ Phase 1 第 4 步完成。下一步：第 5 步 AI enrich（Gemini provider）�
 - **第 3 步：`youtube-txt`、`youtube-hybe` fetcher**：先把兩個頻道真實的 RSS 存成 `packages/fetcher/test/fixtures/youtube/`（2026-11-28，各 15 則，含 Shorts），再寫共用的 `src/sources/youtube.ts`（兩個來源只差 `channelId`），以及純文字轉簡化 Markdown 的 `textToMarkdown`（`src/markdown.ts`）。驗證：`pnpm test` 53 個測試全過（fixture 解析出 15 則、影片 ID 不重複、一般影片與 Shorts 的網址、作者、縮圖尺寸、XML 實體解碼、空描述、缺欄位時的備用網址；說明文字的換行／連結／hashtag；直播標題判斷不誤判 OLIVE；`since` 往前 24 小時的時間窗；RSS 失敗或解析不到時丟錯）；`pnpm typecheck` 通過；用真實網路跑一次，TXT 頻道 15 則、HYBE 頻道 1 則（`since` 設 3 天前），標題、縮圖、說明文字正確。
 - **第 4 步：`news-tw`、`news-kr`、`news-jp` fetcher + 相似標題合併**：先把 4 個查詢真實的 Google News RSS 存成 `packages/fetcher/test/fixtures/news/`（2026-11-28；繁中 2 個查詢、韓文、日文），再寫共用的 `src/sources/news.ts`（三個來源只差 `locale` 和 `queries`），以及 dedupe 階段用的 `src/pipeline/merge.ts`（新聞相似標題合併 + YouTube Shorts 合併，共用一套核心）。驗證：`pnpm test` 85 個測試全過（fixture 解析筆數、標題去掉媒體名稱（含重複兩次的）、媒體名稱當 `author`、guid 當 ID、UTC 時間、沒有摘要時不存 body、非 RSS 頁面丟錯但空結果不算錯；多個查詢去重、單一查詢失敗不影響其他、全部失敗才丟錯；韓文 fixture 100 則合併成 83 則、日文 92 → 79，且沒有遺失任何網址；48 小時邊界；併入已存項目並回傳 `updated`；不修改輸入；Shorts：TXT 頻道 15 → 14、HYBE 15 → 11，與第 3 步評估一致，會員版 hashtag 不誤合併、跨頻道或超過 1 小時不合併）；`pnpm typecheck` 通過；用真實網路跑一次（`since` 2 天前）：news-tw 0 則、news-kr 65 則、news-jp 26 則，合併後 91 → 81 則。
   - 補充（擁有者決定）：新增排除媒體清單 `news.excludeOutlets`。驗證：`pnpm test` 89 個測試全過（名稱／網域比對、子網域、不誤擋相似名稱；真實 config 讓韓文 fixture 100 → 96，X 轉載全部排除；真實 config 格式檢查）；`pnpm typecheck` 通過；真實網路再跑一次，Howl.Link 不再出現。
+- **第 5 步：AI enrich（Gemini provider）**：`src/ai/provider.ts`（`LLMProvider` 介面與三種錯誤）、`src/ai/gemini.ts`（REST API，不用 SDK）、`src/ai/env.ts`（從環境變數建立 provider）、`src/ai/prompts.ts`（system prompt、user prompt、回應 schema）、`src/pipeline/enrich.ts`（enrich 階段：排序與上限、驗證並整理 AI 回應、事件、主題、失敗計數與 fallback）。驗證：`pnpm test` 127 個測試全過（Gemini：key 只在 header、JSON mode 與 schema、略過 thought 與 code fence、JSON 或驗證失敗重試一次並附錯誤訊息、429 依 RetryInfo 等待、超過 2 分鐘的等待視為額度用完、5xx／網路錯誤重試、401／403／404 視為設定錯誤且訊息不含 key 和模型名稱、prompt 被擋或空回應、每分鐘請求數間隔；環境變數缺少時只說明變數名稱；prompt：原文與主題清單放在分隔標記內的 JSON、原文裡的分隔標記會被移除、台北時間跨日；enrich：只處理 `ai: null`、上限與排序、同一次執行中新主題給後面的項目用、同一事件只收一次、失敗計數與第 3 次 fallback、額度用完停止且不計失敗、設定錯誤往上丟、用真實的 jp-official fixture 內文判斷要不要摘要）；`pnpm typecheck` 通過。**真實 API 測試待做**。
 
 ## 決策紀錄
 ### 第 1 步
@@ -46,7 +47,7 @@ Phase 1 第 4 步完成。下一步：第 5 步 AI enrich（Gemini provider）�
 
 ### 第 3 步
 - **兩個 YouTube 來源共用一個實作**（`createYouTubeFetcher(id, deps)`），差別只在 config 的 `channelId`。之後 `watch` 的 YouTube 頻道／播放清單（5.10）也可以重用 `parseFeed`。
-- **關鍵字過濾不放在 fetcher**：SPEC 第 7 章把它列為管線的 filter 階段（第 5 步），新聞、IG 也要用，做成一份共用實作。所以 `youtube-hybe` fetcher 目前回傳頻道的全部影片，過濾等 filter 階段做好才生效。
+- **關鍵字過濾不放在 fetcher**：SPEC 第 7 章把它列為管線的 filter 階段（第 7 章第 5 項，Phase 1 第 6 步實作），新聞、IG 也要用，做成一份共用實作。所以 `youtube-hybe` fetcher 目前回傳頻道的全部影片，過濾等 filter 階段做好才生效。
 - **時間窗是 `since` 往前 24 小時**：影片有時會比 `published` 時間晚一段才出現在 RSS；如果只收 `published ≥ since`，上次執行之後才出現、但 `published` 比上次執行早的影片會永遠漏掉。RSS 不管收幾則都只有一次請求，重複的由 dedupe 丟掉。
 - **直播／首播判斷結果放在 `sourceLabel`**（`[ LIVE ]`、`[ PREMIERE ]`）：`RawItem` 沒有專用欄位，`sourceLabel` 本來就是「給 AI 參考的來源標籤」。英文關鍵字用整詞比對，避免 OLIVE、DELIVERY 誤判。fixture 裡沒有直播影片，這部分只有單元測試。
 - **縮圖用 RSS 的 `media:thumbnail`**（480×360，主機名稱會是 i1～i4.ytimg.com，照原樣存）；沒有的話用 `https://i.ytimg.com/vi/{id}/hqdefault.jpg`。
@@ -69,7 +70,7 @@ Phase 1 第 4 步完成。下一步：第 5 步 AI enrich（Gemini provider）�
 
 ### 第 4 步之前（擁有者決定）
 - **Shorts 關聯用第 4 步的合併方式**：照「第 3 步之後」的評估實作，已寫進 SPEC 5.3。
-- **`keywords.json` 改成 `group` + `members` 別名表**：照建議的格式，第 5 步做 filter 時一起改 config、`KeywordsConfig` 型別和測試。
+- **`keywords.json` 改成 `group` + `members` 別名表**：照建議的格式，做 filter 階段時（Phase 1 第 6 步，見「第 5 步之前」）一起改 config、`KeywordsConfig` 型別和測試。
 - **窄螢幕側欄**：第 8 步做前端時再決定。
 
 ### 第 4 步
@@ -92,12 +93,45 @@ Phase 1 第 4 步完成。下一步：第 5 步 AI enrich（Gemini provider）�
 - **新增 `news.excludeOutlets`（排除的媒體）**：放在 `config/sources.json` 的全域 `news` 區塊，三個新聞來源共用。每一項可以是媒體名稱或網站網域：Howl.Link 的 `<source url>` 是 `https://t.co`（X 的短網址），用網域擋可以一併擋掉其他轉載 X 貼文的網站，所以預設是 `["Howl.Link", "t.co"]`。名稱完全相同（不分大小寫）才算，避免「Yahoo」誤擋「Yahoo新聞」；網域含子網域，但 `hnse.com` 不會擋到 `mhnse.com`。
 - **在 parse 階段就丟掉**，不留到 filter 階段：被排除的根本不是新聞，也不該參與相似標題合併。`news` 是全域設定、不在 `ctx.config` 裡，所以由 `createNewsFetcher({ http, excludeOutlets })` 傳入，第 6 步管線建立 fetcher 時從 config 帶進來。
 - **韓文 fixture 保留那 4 則 X 轉載**：當作排除功能的測試資料（100 → 96）。
+- **新聞相似度門檻維持 0.8**：fixture 中 0.74～0.80 的組合幾乎都是同一則新聞（常見原因是一篇寫「TXT」、另一篇寫「투모로우바이투게더」），但沒有誤合併，擁有者決定照 SPEC。
+- **`news-tw` 查詢字串不換**：台灣新聞本來就比較少報 TXT，2 天內 0 則是正常的，不是抓不到。
+
+### 第 5 步之前（擁有者決定）
+- **`Item` 新增 `sourceLabel`**：AI 的輸入要有來源標籤（8.2），但 AI 失敗的項目下次是從 `data/` 重試，沒有這個欄位標籤就不見了。normalize（第 6 步）時從 `RawItem` 帶過去。已改 SPEC 第 6 章。
+- **AI 失敗次數記在 `state.json` 的 `aiFailures`**（itemId → 次數），成功或寫入 fallback 後刪除；不放在 `Item` 上，前端讀的資料保持乾淨。已改 SPEC 第 6 章。
+- **filter 階段在第 6 步跟管線一起做**：第 12 章的第 5 步只有 AI enrich。`keywords.json` 格式也在第 6 步改。
+
+### 第 5 步
+- **Gemini 用 REST API，不裝 SDK**：只用到 `generateContent` 一個端點，自己寫比較好控制重試、逾時和錯誤訊息內容。
+- **API key 放在 `x-goog-api-key` header，不放網址**；錯誤訊息也不含網址（網址裡有模型名稱）。CLAUDE.md 規定不能印出任何環境變數的值，模型名稱也算，所以錯誤訊息一律只寫「AI_MODEL」這個變數名稱。
+- **結構化輸出用 `responseMimeType: application/json` + `responseJsonSchema`**（標準 JSON Schema，可以寫 `["string","null"]`）；schema 從 shared 的 `as const` 列舉產生，和型別不會不一致。所有欄位都設為 required，可以是 null 的用 null 表示，模型比較不會漏欄位。
+- **`generateJSON` 多一個可選的 `validate`**：SPEC 8.1 的介面只有 `system`、`user`、`schema`。「JSON 解析失敗重試 1 次並附上錯誤訊息」（8.4）放在 provider 裡；把內容檢查（例如 `category` 不在列舉裡）也當成同一種失敗，一起重試，才不會拿到形式正確但內容錯的 JSON 就放棄。
+- **三種錯誤分開處理**：
+  - `AIResponseError`（這一則的回應不能用）：計入失敗次數，下次重試。
+  - `AIQuotaError`（429 且建議等待超過 2 分鐘，通常是每日額度用完）：停止這次執行的 AI 處理，剩下的留到下次，**不計入失敗次數**，否則額度用完一次就會把一批項目推向 fallback。
+  - `AIConfigError`（沒設變數、401／403 key 錯誤、404 模型不存在）：往上丟，讓管線失敗並在 `#系統` 通知（第 6～7 步接上）。
+- **每分鐘請求數放在 `config/sources.json` 的 `ai.requestsPerMinute`，預設 10**：SPEC 8.1 只說要控制，沒有數字；不同模型的免費額度不同，放 config 方便調。只是請求間隔，不是模型名稱，不違反「config 不放模型」的規定。
+- **逾時 90 秒**：翻譯長公告時輸出較長，HTTP 共用的 20 秒不夠。
+- **處理順序：官方來源優先，再依發布時間由新到舊**：新聞一多（news-kr 2 天 65 則），只按時間排會把官方公告擠到下一次。分三層：官方（jp-official、youtube-txt、手動新增…）→ 多藝人來源與追蹤來源 → 新聞。
+- **AI 的回應不直接信任，在 `enrich.ts` 檢查與整理**：
+  - `category`、`priority`、`titleZh` 不對 → 整則重試；其他欄位不對只丟掉那一部分（例如一個事件格式錯，不影響整則）。
+  - 事件的 `startAt` 一定要帶時區，否則丟掉；`endAt` 比 `startAt` 早就不存；`url` 不是 https 就改用該則資訊的網址。
+  - 原文是繁中（`lang === 'zh-TW'`）時，`titleZh` 一律用原標題，不存 `bodyZh`（前端直接顯示原文）。
+  - `summaryZh` 由程式決定要不要留：內文超過 `summaryMinChars` 字且不是 YouTube 才留，最多 5 點。prompt 也會告訴模型要不要產生，省輸出。
+  - `members` 是全員五人時省略（SPEC 第 6 章）；`tags` 去重並去掉 TXT 本身，最多 10 個。
+- **事件 ID 用事件內容的 hash**（類型、開始與結束時間（換算成同一時區比較）、地點），不含 itemId：同一場售票被官方公告和新聞各報一次時，ID 相同，store 可以去重。
+- **主題的處理**：
+  - `existing` 的 id 不在進行中清單裡 → 當成 `none`（寧可少歸類，8.2）。
+  - `new` 的 id 整理成英數小寫與連字號的 slug（3～60 字）；和進行中的主題撞名就當成 `existing`；沒有可用的 slug 或名稱就當成 `none`。
+  - 同一次執行中，前面項目建立的新主題會加入後面項目的主題清單，避免同一件事開出兩個主題。
+  - enrich 只回傳 `newTopics` 提案；寫入 `topics.json`、和已結束主題撞名的處理，是第 6 步 topics 階段的事。
+- **prompt 的資料區塊用 JSON**：標題、內文、使用者備註和主題清單（主題名稱也是 AI 從原文寫出來的，同樣當資料）放在 `<<<TXT_HUB_DATA_BEGIN>>>`／`<<<TXT_HUB_DATA_END>>>` 之間，原文裡如果出現這兩個標記字串會先移除，無法提早結束資料區塊。
+- **給模型「現在時間」到分鐘（含星期）**，不只日期：`urgent` 的判斷是「72 小時內」。
 
 ## 待解決
-- **新聞門檻 0.8 偏嚴（給擁有者參考，目前照 SPEC）**：韓文、日文 fixture 中相似度 0.74～0.80 的組合幾乎都是同一則新聞，例如「TXT '내일에서 기다릴게', 스포티파이 1억 돌파」和「투모로우바이투게더 ‘내일에서 기다릴게’ 스포티파이 1억 스트리밍 돌파」（0.77）。兩個可能的改法：(a) 比對前把團名別名（TXT、투바투、투모로우바이투게더、TOMORROW X TOGETHER…）統一成同一個詞；(b) 門檻降到 0.75。目前沒有看到誤合併，所以先不改，等擁有者決定。
-- **`news-tw` 目前抓不到新消息**：兩個繁中查詢最新的結果是 2026-10，真實網路跑 2 天內也是 0 則。可能要調整 `config/sources.json` 的查詢字串（例如改成「TXT」「투모로우바이투게더」加上 `hl=zh-TW`），等擁有者決定。
+- **第 5 步的真實 API 測試**：本機沒有設定 `AI_PROVIDER`、`AI_MODEL`、`GEMINI_API_KEY`。需要擁有者在 Windows 設定使用者環境變數（見回報），之後用 4 則真實 fixture（日本官網長公告、YouTube 影片、韓文新聞、繁中新聞）跑一次，確認翻譯品質、摘要、事件、主題判斷和實際的請求速度。
 - **之後想做：追蹤大粉的帳號更新（擁有者提出，之後再做）**：大粉通常消息靈通，想把他們的帳號更新也收進來。動手前要先確認：在哪個平台（X 要走 P2 的 X API 並計費；IG 要 Business Discovery，帳號須是專業帳號）、帳號清單放哪裡（可能沿用 5.10 的 `watch`）、非官方消息在前端和通知上要不要標示「未證實」。不能用擁有者的帳號登入抓取（CLAUDE.md）。
-- **新聞量與 AI 額度**：`news-kr` 一個查詢 2 天就有 65 則（合併後仍有 50 則以上），而 AI 一次最多處理 30 則（第 7 章 enrich）。filter 階段過濾後的實際量要在第 5～6 步再看。
+- **新聞量與 AI 額度**：`news-kr` 一個查詢 2 天就有 65 則（合併後仍有 50 則以上），而 AI 一次最多處理 30 則（第 7 章 enrich）。enrich 已改成官方來源優先，新聞不會擠掉官方公告；但新聞量本身可能讓新聞一直排不完，filter 階段過濾後的實際量要在第 6 步再看。
 - **第 6 步要做（擁有者決定延後）**：在 `FetchContext` 加 `isKnown(externalId)`，讓 jp-official 跳過已經存過的文章、不重抓內頁。目前管線每 30 分鐘跑一次，當天有 2 篇時一天會抓 96 次內頁，最壞（10 篇都是當天）480 次。要改 SPEC 5.2 的介面。
 - **第 8 步要問（擁有者決定：做前端時再決定）**：窄螢幕時側欄「移到上方」（設計稿 README）還是「收合」（SPEC 10.3）。
 
@@ -130,3 +164,6 @@ Phase 1 第 4 步完成。下一步：第 5 步 AI enrich（Gemini provider）�
   - 第 6 章 `Item.relatedUrls` 註解：補上 Shorts 連結。
 - 第 4 步之後（擁有者確認）：
   - 5.8：新增「排除的媒體」（`news.excludeOutlets`，媒體名稱或網域）。
+- 第 5 步之前（擁有者確認）：
+  - 第 6 章 `Item`：新增 `sourceLabel`。
+  - 第 6 章 `PipelineState`：新增 `aiFailures`（itemId → 失敗次數）。

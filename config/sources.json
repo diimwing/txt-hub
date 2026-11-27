@@ -101,7 +101,9 @@
   },
   "ai": {
     "maxItemsPerRun": 30,
-    "summaryMinChars": 400
+    "summaryMinChars": 400,
+    "requestsPerMinute": 10,
+    "_comment": "requestsPerMinute：每分鐘最多送幾個 AI 請求（SPEC.md 8.1）。Gemini 免費方案有每分鐘上限，依所選模型在 Google AI Studio 的額度調整。"
   },
   "news": {
     "fetchOgImage": false,

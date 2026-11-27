@@ -371,6 +371,7 @@ export interface Item {
   images?: ItemImage[];     // 最多 4 張，第一張當縮圖；見 5.9
   lang: Lang;
   note?: string;            // manual／watch 的使用者備註（5.10），前端顯示在卡片上
+  sourceLabel?: string;     // 來源自己的分類標籤（RawItem.sourceLabel），AI 重試時也要用（8.2）
 
   // AI 產生
   ai: {
@@ -449,6 +450,8 @@ export interface PipelineState {
     reminders: string[];    // `${eventId}:${offset}`，避免重複提醒
   };
   lastAlertAt?: string;     // 來源故障告警的時間
+  /** AI 處理失敗的次數（itemId → 次數，8.4）。成功或寫入 fallback 後刪除。 */
+  aiFailures?: Record<string, number>;
 }
 ```
 

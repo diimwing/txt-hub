@@ -131,6 +131,7 @@ export interface Item {
   images?: ItemImage[]; // max 4, first one is the thumbnail
   lang: Lang;
   note?: string; // owner's note for manual / watch items (5.10)
+  sourceLabel?: string; // source's own label (RawItem.sourceLabel); the AI needs it on retries too (8.2)
 
   // AI generated; null when AI failed (retried next run)
   ai: ItemAI | null;
@@ -178,6 +179,8 @@ export interface PipelineState {
     reminders: string[]; // `${eventId}:${offset}`
   };
   lastAlertAt?: ISODateString;
+  /** AI failures per item (itemId → count, 8.4). Removed on success or after writing the fallback. */
+  aiFailures?: Record<string, number>;
 }
 
 // ---------------------------------------------------------------------------
@@ -234,7 +237,7 @@ export type SourcesConfig = {
   [K in SourceId]?: SourceConfig;
 } & {
   notify: { batchThreshold: number; siteUrl: string };
-  ai: { maxItemsPerRun: number; summaryMinChars: number };
+  ai: { maxItemsPerRun: number; summaryMinChars: number; requestsPerMinute: number };
   news: {
     fetchOgImage: boolean;
     /** Outlets never stored (SPEC 5.8): an outlet name (case-insensitive) or a site domain (incl. subdomains). */
