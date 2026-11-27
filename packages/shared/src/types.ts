@@ -120,7 +120,7 @@ export interface Item {
   sourceId: SourceId;
   watchId?: string; // when sourceId is 'watch', id in config/watch.json
   url: string;
-  relatedUrls?: string[]; // other outlets' URLs after news merge
+  relatedUrls?: string[]; // other outlets' URLs after news merge; the Shorts copy of a YouTube video (5.3)
   publishedAt: ISODateString;
   fetchedAt: ISODateString; // UTC
 

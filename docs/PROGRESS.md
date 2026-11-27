@@ -1,13 +1,14 @@
 # PROGRESS
 
 ## 目前進度
-Phase 1 第 3 步完成。下一步：第 4 步 `news-tw`、`news-kr`、`news-jp` fetcher + 相似標題合併。
+Phase 1 第 4 步完成。下一步：第 5 步 AI enrich（Gemini provider）。
 
 ## 已完成
 - **第 1 步：monorepo、shared 型別、CLAUDE.md**：建立 pnpm workspace（`packages/shared`、`packages/fetcher`、`packages/web` 空殼），照 SPEC 第 6 章寫 `packages/shared/src/types.ts`，`fetcher` 加入 `sources/types.ts` 和讀取 `config/` 的 `config.ts`。驗證：`pnpm test` 14 個測試全過（列舉不重複、數量符合 SPEC；真實 `config/` 只有已知來源 ID、只啟用 Phase 1、`ai` 區塊沒有 model）；`pnpm typecheck` 通過，並用一行故意的型別錯誤確認 `tsc` 會擋下。
 - **第 2 步：`jp-official` fetcher + fixture 測試**：先把真實的列表頁和兩篇內頁存成 `packages/fetcher/test/fixtures/jp-official/`，再寫 parser（`src/sources/jp-official.ts`）、共用 HTTP client（`src/http.ts`）、HTML 轉簡化 Markdown（`src/markdown.ts`）、圖片過濾（`src/images.ts`）。驗證：`pnpm test` 38 個測試全過（fixture 解析出 10 則、分類標籤、JST 日期、Markdown 內文、內文圖片；HTTP 重試／逾時／同網域間隔／5 MB 上限；單篇內頁失敗不影響其他篇；列表解析不到時丟錯）；`pnpm typecheck` 通過；測試通過後用真實網路跑一次，抓到當天 2 篇，內文與圖片正確。
   - 補充修正：用 fixture 做前端預覽時，發現 `<br><br>`（段落間空行）被轉成單一 `\n`，段落黏在一起。已修正，並加測試（39 個測試全過）。
 - **第 3 步：`youtube-txt`、`youtube-hybe` fetcher**：先把兩個頻道真實的 RSS 存成 `packages/fetcher/test/fixtures/youtube/`（2026-11-28，各 15 則，含 Shorts），再寫共用的 `src/sources/youtube.ts`（兩個來源只差 `channelId`），以及純文字轉簡化 Markdown 的 `textToMarkdown`（`src/markdown.ts`）。驗證：`pnpm test` 53 個測試全過（fixture 解析出 15 則、影片 ID 不重複、一般影片與 Shorts 的網址、作者、縮圖尺寸、XML 實體解碼、空描述、缺欄位時的備用網址；說明文字的換行／連結／hashtag；直播標題判斷不誤判 OLIVE；`since` 往前 24 小時的時間窗；RSS 失敗或解析不到時丟錯）；`pnpm typecheck` 通過；用真實網路跑一次，TXT 頻道 15 則、HYBE 頻道 1 則（`since` 設 3 天前），標題、縮圖、說明文字正確。
+- **第 4 步：`news-tw`、`news-kr`、`news-jp` fetcher + 相似標題合併**：先把 4 個查詢真實的 Google News RSS 存成 `packages/fetcher/test/fixtures/news/`（2026-11-28；繁中 2 個查詢、韓文、日文），再寫共用的 `src/sources/news.ts`（三個來源只差 `locale` 和 `queries`），以及 dedupe 階段用的 `src/pipeline/merge.ts`（新聞相似標題合併 + YouTube Shorts 合併，共用一套核心）。驗證：`pnpm test` 85 個測試全過（fixture 解析筆數、標題去掉媒體名稱（含重複兩次的）、媒體名稱當 `author`、guid 當 ID、UTC 時間、沒有摘要時不存 body、非 RSS 頁面丟錯但空結果不算錯；多個查詢去重、單一查詢失敗不影響其他、全部失敗才丟錯；韓文 fixture 100 則合併成 83 則、日文 92 → 79，且沒有遺失任何網址；48 小時邊界；併入已存項目並回傳 `updated`；不修改輸入；Shorts：TXT 頻道 15 → 14、HYBE 15 → 11，與第 3 步評估一致，會員版 hashtag 不誤合併、跨頻道或超過 1 小時不合併）；`pnpm typecheck` 通過；用真實網路跑一次（`since` 2 天前）：news-tw 0 則、news-kr 65 則、news-jp 26 則，合併後 91 → 81 則。
 
 ## 決策紀錄
 ### 第 1 步
@@ -65,12 +66,34 @@ Phase 1 第 3 步完成。下一步：第 4 步 `news-tw`、`news-kr`、`news-jp
   - 沒有對應一般影片的 Shorts（大部分是成員日常短片）照一般項目顯示。
   - 「釘選卡片」那種主題層級的關聯本來就有：AI 會把同一次回歸的預告、MV、Shorts 都歸到同一個主題（6.5），釘選後一起出現在釘選卡片裡。這是更大範圍的關聯，跟上面「同一支影片的兩個版本」是兩件事，兩個可以同時存在。
 
+### 第 4 步之前（擁有者決定）
+- **Shorts 關聯用第 4 步的合併方式**：照「第 3 步之後」的評估實作，已寫進 SPEC 5.3。
+- **`keywords.json` 改成 `group` + `members` 別名表**：照建議的格式，第 5 步做 filter 時一起改 config、`KeywordsConfig` 型別和測試。
+- **窄螢幕側欄**：第 8 步做前端時再決定。
+
+### 第 4 步
+- **Google News RSS 的實際內容**：
+  - `title` 是「標題 - 媒體名稱」，存的時候去掉後綴，媒體名稱放 `author`。有媒體自己的標題就以「 - 媒體名稱」結尾（머니투데이），所以重複去除。
+  - 搜尋 RSS 的 `description` 只有標題連結和媒體名稱，**沒有摘要片段**，四個 fixture 都一樣。所以 `body` 留空；若哪天 description 有額外文字，取最多 300 字當摘要。
+  - `link` 是 news.google.com 的轉址網址，RSS 裡沒有原文網址。照原樣存，瀏覽器點了會轉到原文。`externalId` 用 `guid`（Google 的文章 ID）。
+  - 結果**不是依時間排序**，還會混著幾個月前的舊文章，所以一定要依 `since` 過濾。
+- **時間窗是 `since` 往前 24 小時**：和 YouTube 相同理由，新聞可能晚一點才被收錄進搜尋結果。
+- **同一來源的多個查詢依序執行、依 `guid` 去重**：兩個繁中查詢的 fixture 有 29 則重複。單一查詢失敗只記 warn；全部失敗才丟錯。新聞查詢 0 則是正常的（不像 YouTube），只有「回應不是 RSS」（例如 Google 的同意頁）才算失敗。
+- **相似度用字元 bigram 的 Dice 係數**：SPEC 只寫「相似度高於 0.8」。中日韓文沒有可靠的斷詞，用字元 bigram 三種語言做法一致。標題正規化：NFKC（全形轉半形）、小寫、去掉標點、符號（含 emoji）和空白。
+- **合併時只跟每群的主項目比對**，不跟已併入的比，避免一連串略有不同的標題串成一大群。主項目是時間最早的那則；已存在 `data/` 的項目一律當主項目，新來的併進去時回傳 `updated`，由 store（第 6 步）寫回。
+- **新聞合併不限同一個來源**（三個 news 來源之間也比對），實際上不同語言的標題相似度很低，不會誤合併。
+- **Shorts 只會併入一般影片**：若 Shorts 先被存下，之後才出現對應的一般影片，兩則都保留（通常只差幾分鐘，會在同一次執行出現）。
+- **`merge.ts` 只匯出、還沒接進管線**：管線進入點和 dedupe 階段在第 6 步做，到時候在 dedupe 呼叫 `mergeSimilar(新項目, data/ 中 48 小時內的項目)`。
+- **`news.fetchOgImage` 先不實作**：config 預設關閉，SPEC 5.9 標為可選。
+- **Git Bash 下 `node_modules` 的 symlink 失效**：pnpm 偵測到虛擬 store 路徑大小寫不同（`D:` vs `d:`）而重建 `node_modules`。之後一律用 PowerShell 跑 pnpm 指令。
+
 ## 待解決
+- **新聞門檻 0.8 偏嚴（給擁有者參考，目前照 SPEC）**：韓文、日文 fixture 中相似度 0.74～0.80 的組合幾乎都是同一則新聞，例如「TXT '내일에서 기다릴게', 스포티파이 1억 돌파」和「투모로우바이투게더 ‘내일에서 기다릴게’ 스포티파이 1억 스트리밍 돌파」（0.77）。兩個可能的改法：(a) 比對前把團名別名（TXT、투바투、투모로우바이투게더、TOMORROW X TOGETHER…）統一成同一個詞；(b) 門檻降到 0.75。目前沒有看到誤合併，所以先不改，等擁有者決定。
+- **`news-tw` 目前抓不到新消息**：兩個繁中查詢最新的結果是 2026-10，真實網路跑 2 天內也是 0 則。可能要調整 `config/sources.json` 的查詢字串（例如改成「TXT」「투모로우바이투게더」加上 `hl=zh-TW`），等擁有者決定。
+- **`news-kr` 混入 X 貼文轉載站**：真實網路跑時，最新幾則是 Howl.Link（轉載 X 貼文的網站），不是新聞。可以考慮在 config 加「排除的媒體名稱」清單，等擁有者決定。
+- **新聞量與 AI 額度**：`news-kr` 一個查詢 2 天就有 65 則（合併後仍有 50 則以上），而 AI 一次最多處理 30 則（第 7 章 enrich）。filter 階段過濾後的實際量要在第 5～6 步再看。
 - **第 6 步要做（擁有者決定延後）**：在 `FetchContext` 加 `isKnown(externalId)`，讓 jp-official 跳過已經存過的文章、不重抓內頁。目前管線每 30 分鐘跑一次，當天有 2 篇時一天會抓 96 次內頁，最壞（10 篇都是當天）480 次。要改 SPEC 5.2 的介面。
-- **Shorts 和一般影片的關聯（擁有者決定：Shorts 要收，關聯設計先評估可行性，不要直接改）**：評估結果與建議見「決策紀錄 › 第 3 步之後」，等擁有者選方案。
-- **`keywords.json` 的格式（擁有者決定：團名、成員名分成兩份清單）**：建議的格式是 `group: string[]` 和 `members: { SOOBIN: ["SOOBIN","수빈","スビン","秀彬"], … }`（以 `Member` 為 key 的別名表），等擁有者確認格式後，在做 filter 階段時一起改 config、`KeywordsConfig` 型別和測試。
-- **SPEC 第 6 章 `Item.body` 的註解還寫「純文字」**：和 10.8、5.2（簡化的 Markdown）不一致，建議改成「簡化的 Markdown（10.8）；新聞類只有摘要片段」。
-- **第 8 步要問**：窄螢幕時側欄「移到上方」（設計稿 README）還是「收合」（SPEC 10.3）。
+- **第 8 步要問（擁有者決定：做前端時再決定）**：窄螢幕時側欄「移到上方」（設計稿 README）還是「收合」（SPEC 10.3）。
 
 ## SPEC 變更
 - 第 3 章技術選型：Node 版本改成 26，由 `package.json` 的 `engines.node` 統一管理。
@@ -95,3 +118,7 @@ Phase 1 第 3 步完成。下一步：第 4 步 `news-tw`、`news-kr`、`news-jp
 - 第 3 步之後（擁有者確認）：
   - 5.3：`youtube-hybe` 只比對標題，並說明原因。
   - 第 6 章 `summaryZh` 註解、8.3：YouTube 影片不產生摘要。
+- 第 4 步（擁有者確認）：
+  - 第 6 章 `Item.body` 註解：「純文字」改成「簡化的 Markdown（10.8）；新聞類只有摘要片段」，與 5.2、10.8 一致。
+  - 5.3：新增 Shorts 規則（照常收錄；同頻道、標題相同、1 小時內的 Shorts 併入一般影片的 `relatedUrls`）。
+  - 第 6 章 `Item.relatedUrls` 註解：補上 Shorts 連結。

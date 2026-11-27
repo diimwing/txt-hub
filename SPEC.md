@@ -176,6 +176,7 @@ export interface RawItem {
 - 每次回傳最新 15 部影片；`externalId` = 影片 ID。
 - `youtube-hybe` 是多藝人頻道：**標題**必須符合 `config/keywords.json` 才收錄。不比對描述：描述常帶其他藝人的 hashtag，例如 CORTIS 的徵選影片描述結尾有 `#TXT`。
 - 判斷直播／首播：RSS 不區分。Phase 1 先用標題關鍵字判斷（`LIVE`、`라이브`、`生配信`、`Premiere`）；之後可改用 YouTube Data API 的 `liveBroadcastContent`。
+- Shorts 照常收錄，網址保留 `/shorts/{id}`。同一支影片常同時發一般版和 Shorts 版：**同頻道、標題相同（統一引號、去掉 emoji，hashtag 保留）、發布時間相差 1 小時內**，就在 dedupe 階段合併成一則，一般影片當主項目，Shorts 網址放進 `relatedUrls`（與 5.8 新聞合併共用實作）。沒有對應一般影片的 Shorts 照一般項目顯示。
 
 ### 5.4 txt-official.jp（P1）
 
@@ -358,13 +359,13 @@ export interface Item {
   sourceId: SourceId;
   watchId?: string;         // sourceId 為 'watch' 時，對應 config/watch.json 的 id
   url: string;
-  relatedUrls?: string[];   // 新聞合併後其他媒體的連結
+  relatedUrls?: string[];   // 新聞合併後其他媒體的連結；YouTube 一般影片對應的 Shorts 連結（5.3）
   publishedAt: string;      // ISO 8601，帶時區
   fetchedAt: string;        // ISO 8601 UTC
 
   // 原文
   title: string;
-  body?: string;            // 純文字；新聞類只有摘要片段
+  body?: string;            // 簡化的 Markdown（10.8「全文的資料格式」）；新聞類只有摘要片段
   author?: string;
   images?: ItemImage[];     // 最多 4 張，第一張當縮圖；見 5.9
   lang: Lang;
