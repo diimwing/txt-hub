@@ -16,6 +16,14 @@ describe('htmlToMarkdown', () => {
     expect(md).toBe('## Title\n\na\nb c d e\n\n-   one\n-   **two**\n\n[link](https://example.com/x) bad');
   });
 
+  it('turns <br><br> into a paragraph break and a single <br> into a line break', () => {
+    const md = htmlToMarkdown(
+      `<p>intro<br><br><strong>■会場</strong><br>[福岡] A<br>[東京] B<br><br><br>※note <br> end<br></p><h2>T<br>2</h2>`,
+      { baseUrl: base },
+    );
+    expect(md).toBe('intro\n\n**■会場**\n[福岡] A\n[東京] B\n\n※note\nend\n\n## T 2');
+  });
+
   it('truncates long bodies with a note', () => {
     const md = htmlToMarkdown(`<p>${'あ'.repeat(500)}</p>`, { baseUrl: base, maxChars: 100 });
     expect(md.length).toBeLessThanOrEqual(100);

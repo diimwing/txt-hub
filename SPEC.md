@@ -182,7 +182,8 @@ export interface RawItem {
 - 列表頁：`https://txt-official.jp/news`
 - 文章網址格式：`https://txt-official.jp/news/{英數ID}`，例如 `/news/560179981ff5`；`externalId` = 這段 ID。
 - 列表中日期格式為 `YYYY.MM.DD`，時區視為 JST（`+09:00`），時間未知時設為 `00:00`。
-- 分類標籤位於標題開頭的方括號，例如 `[ RELEASE ]`、`[ EVENT & LIVE ]`，存到 `sourceLabel`，交給 AI 參考。
+- 分類標籤（例如 `[ RELEASE ]`、`[ EVENT & LIVE ]`）是標題旁的**獨立元素**，存到 `sourceLabel`，交給 AI 參考。不要從標題文字切方括號：標題本身也可能以方括號開頭，例如 `[SOOBIN's Birthday Cake] …`。
+- 只抓列表第一頁（10 則）：第 2 頁以後要按 JavaScript 按鈕才會載入，網址沒有頁碼。第一頁 10 則全部在抓取範圍內時記一則 warn（可能漏掉更舊的文章）。
 - 新文章要再抓內頁，取得 `body`（長公告需要摘要）。
 - 也可以監看 `/schedule` 和 `/ticket`（P1 可選）。
 - 實作時先把列表頁和一篇內頁存成 `test/fixtures/`，寫 parser 測試，再接真實網路。
@@ -241,7 +242,7 @@ Weverse 沒有官方公開 API。過去的非官方套件在 Weverse 改版後�
 | 來源 | 取圖方式 | 注意 |
 |---|---|---|
 | YouTube | RSS 的 `media:thumbnail`；或直接用 `https://i.ytimg.com/vi/{videoId}/hqdefault.jpg` | `kind: 'video'`，長度 RSS 沒有，Phase 1 省略 |
-| txt-official.jp | 內頁的 `og:image`；沒有的話取內文第一張 `<img>` | 相對路徑要轉成絕對網址 |
+| txt-official.jp | 內文的 `<img>`，最多 4 張，第一張當縮圖；`og:image` 只在 `og:url` 是文章本身時才用（目前每篇內頁的 `og:image` 都是全站分享圖） | 相對路徑要轉成絕對網址；內文沒有圖片就不顯示縮圖 |
 | X | API 請求加 `expansions=attachments.media_keys`、`media.fields=url,preview_image_url,width,height,duration_ms` | 照片用 `url`，影片用 `preview_image_url` |
 | Instagram | Business Discovery 的 `media_url`（照片）、`thumbnail_url`（影片，需在 fields 加上） | **CDN 網址會過期**：存 `expiresAt`（抓取時間 + 3 天），見下方 |
 | Google News | RSS 通常沒有圖。可選：對每則新聞只抓原文頁的 `<head>`，取 `og:image` | 只讀 `<head>`（讀到 `</head>` 就中斷連線），不抓內文；config `news.fetchOgImage` 預設關閉 |
@@ -800,8 +801,9 @@ export interface LLMProvider {
 
 #### 全文的資料格式
 - `body` 和 `bodyZh` 改存**簡化的 Markdown**：只允許段落、`##` 標題、條列、粗體、連結、換行。抓取時把 HTML 轉成這個格式（例如用 `turndown`，再移除不允許的語法）。
-- AI 翻譯時要保留 Markdown 結構（標題、條列對應原文）。
-- 前端用 Markdown renderer 顯示，**關閉 raw HTML**，連結一律 `target="_blank" rel="noopener noreferrer"`。
+- 換行：段落內的換行存成 `\n`（不用標準 Markdown 的「行尾兩個空白」，避免 AI 翻譯時被吃掉）；段落之間空一行（`\n\n`）。原網頁連續兩個以上 `<br>` 視為段落分隔。
+- AI 翻譯時要保留 Markdown 結構（標題、條列、換行對應原文）。
+- 前端用 Markdown renderer 顯示，**關閉 raw HTML**，開啟 `breaks: true`（單一 `\n` 顯示成換行），連結一律 `target="_blank" rel="noopener noreferrer"`。
 - 全文只存官方來源（官網、X、YouTube 說明、IG caption、手動新增的網頁）；新聞來源維持只存摘要片段（5.8）。
 - 單則 `body` 上限 20,000 字元，超過的截斷並在結尾標示「內容過長，請開啟原文」。
 - `data/index.json` 和 `data/search/` 不放全文（檔案會太大），只放前 300 字；詳細頁再從 `items/YYYY-MM.json` 載入全文。

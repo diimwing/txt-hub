@@ -3,13 +3,21 @@
  * Allowed: paragraphs, `##` headings, lists, bold, links, line breaks. Everything else
  * (images, colors, underline, tables, scripts) is dropped or flattened to plain text.
  *
- * Line breaks (`<br>`) become a plain "\n" (not Markdown's "two trailing spaces"),
- * so AI translation can't silently lose them; the frontend renders with `breaks: true`.
+ * A single `<br>` becomes a plain "\n" (not Markdown's "two trailing spaces"), so AI translation
+ * can't silently lose it; two or more `<br>` in a row become "\n\n" (a paragraph break).
+ * The frontend renders with `breaks: true`.
  */
 import TurndownService from 'turndown';
 
 export const MAX_BODY_CHARS = 20_000;
 export const TRUNCATED_NOTE = '（內容過長，請開啟原文）';
+
+/**
+ * turndown merges adjacent newlines coming from separate rules (`<br><br>` → one "\n"), which
+ * loses the blank line sites put between paragraphs. Each `<br>` emits this placeholder instead,
+ * resolved after conversion: one `<br>` → "\n", two or more in a row → "\n\n" (paragraph break).
+ */
+const BR = '';
 
 export interface HtmlToMarkdownOptions {
   /** Used to turn relative links into absolute ones. */
@@ -48,12 +56,12 @@ function createService(baseUrl: string): TurndownService {
   td.addRule('heading', {
     filter: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
     replacement: (content) => {
-      const text = content.replace(/\n+/g, ' ').trim();
+      const text = content.replace(new RegExp(`[\\n${BR}]+`, 'g'), ' ').trim();
       return text ? `\n\n## ${text}\n\n` : '';
     },
   });
 
-  td.addRule('lineBreak', { filter: 'br', replacement: () => '\n' });
+  td.addRule('lineBreak', { filter: 'br', replacement: () => BR });
 
   // Italic / underline / strike / code are not allowed: keep only the text.
   td.addRule('flatten', {
@@ -103,6 +111,8 @@ export function absoluteHttpUrl(href: string, baseUrl: string): string | null {
 export function htmlToMarkdown(html: string, opts: HtmlToMarkdownOptions): string {
   const md = createService(opts.baseUrl).turndown(html);
   const cleaned = md
+    .replace(new RegExp(`[ \\t]*${BR}(?:[ \\t]*${BR})+[ \\t]*`, 'g'), '\n\n')
+    .replace(new RegExp(`[ \\t]*${BR}[ \\t]*`, 'g'), '\n')
     .replace(/ /g, ' ')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')

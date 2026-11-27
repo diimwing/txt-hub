@@ -6,6 +6,7 @@ Phase 1 第 2 步完成。下一步：第 3 步 `youtube-txt`、`youtube-hybe` f
 ## 已完成
 - **第 1 步：monorepo、shared 型別、CLAUDE.md**：建立 pnpm workspace（`packages/shared`、`packages/fetcher`、`packages/web` 空殼），照 SPEC 第 6 章寫 `packages/shared/src/types.ts`，`fetcher` 加入 `sources/types.ts` 和讀取 `config/` 的 `config.ts`。驗證：`pnpm test` 14 個測試全過（列舉不重複、數量符合 SPEC；真實 `config/` 只有已知來源 ID、只啟用 Phase 1、`ai` 區塊沒有 model）；`pnpm typecheck` 通過，並用一行故意的型別錯誤確認 `tsc` 會擋下。
 - **第 2 步：`jp-official` fetcher + fixture 測試**：先把真實的列表頁和兩篇內頁存成 `packages/fetcher/test/fixtures/jp-official/`，再寫 parser（`src/sources/jp-official.ts`）、共用 HTTP client（`src/http.ts`）、HTML 轉簡化 Markdown（`src/markdown.ts`）、圖片過濾（`src/images.ts`）。驗證：`pnpm test` 38 個測試全過（fixture 解析出 10 則、分類標籤、JST 日期、Markdown 內文、內文圖片；HTTP 重試／逾時／同網域間隔／5 MB 上限；單篇內頁失敗不影響其他篇；列表解析不到時丟錯）；`pnpm typecheck` 通過；測試通過後用真實網路跑一次，抓到當天 2 篇，內文與圖片正確。
+  - 補充修正：用 fixture 做前端預覽時，發現 `<br><br>`（段落間空行）被轉成單一 `\n`，段落黏在一起。已修正，並加測試（39 個測試全過）。
 
 ## 決策紀錄
 ### 第 1 步
@@ -34,16 +35,15 @@ Phase 1 第 2 步完成。下一步：第 3 步 `youtube-txt`、`youtube-hybe` f
 - **User-Agent 用通用字串** `txt-hub/0.1 (personal news aggregator)`，不含 GitHub 帳號或 repo 網址，避免把擁有者資訊送給外部網站。
 - **4xx（429 除外）不重試**：重試也不會變好；5xx、網路錯誤、逾時照 SPEC 重試 2 次（1 秒、2 秒）。
 - **Markdown 的換行用 `\n`**，不用標準 Markdown 的「行尾兩個空白」，避免 AI 翻譯時把行尾空白吃掉；前端 Markdown renderer 要開 `breaks: true`（第 8 步）。
+- **連續兩個以上 `<br>` 轉成 `\n\n`（段落分隔）**：turndown 會把相鄰規則輸出的換行合併，`<br><br>` 只剩一個 `\n`。改成每個 `<br>` 先輸出佔位字元（U+E000，私用區），轉換完再依連續個數換成 `\n` 或 `\n\n`。
+- **擁有者用預覽頁（fixture 資料排成前端樣子）確認了待解決 1～3**，照實作的做法寫進 SPEC。
 - **Markdown 只跳脫真的會改變結構的字元**（`* _ \``、行首的 `# > - + 1.`）：turndown 預設會跳脫所有方括號，「[福岡]」會變成「\[福岡\]」，對 AI 和搜尋都是雜訊。
 - **turndown 需要 DOM 型別**：fetcher 的 tsconfig 加 `lib: DOM`（只影響型別，不影響執行）。
 - **開啟 `erasableSyntaxOnly`**：Node 26 可以直接執行 `.ts`，但只支援「去掉型別就能跑」的語法（不能用 enum、constructor 參數屬性）。開這個選項讓 tsc 提早擋下，之後管線可以直接用 `node` 執行，不需要 tsx。
 
 ## 待解決
-需要擁有者確認是否寫進 SPEC（實作已照下面的做法，SPEC 尚未修改）：
-1. **SPEC 5.4**：改寫成實際結構——分類標籤是獨立元素；只抓列表第一頁。
-2. **SPEC 5.9 表格的 txt-official.jp 列**：「內頁的 `og:image`；沒有的話取內文第一張 `<img>`」改成「優先取內文圖片；`og:image` 只在 `og:url` 是文章本身時才用（目前是全站預設圖）」。另外 SPEC 只寫「第一張」，實作會取內文所有圖片，最多 4 張（照 5.9 的上限）。
-3. **SPEC 10.8「全文的資料格式」**：補一句「換行存成 `\n`，前端 renderer 開 `breaks: true`」。
-4. **效能改進（可選）**：在 `FetchContext` 加 `isKnown(externalId)`，讓 fetcher 跳過已經存過的文章、不重抓內頁。要改 SPEC 5.2 的介面，建議第 6 步做 store 時再一起決定。
+- **第 6 步要做（擁有者決定延後）**：在 `FetchContext` 加 `isKnown(externalId)`，讓 jp-official 跳過已經存過的文章、不重抓內頁。目前管線每 30 分鐘跑一次，當天有 2 篇時一天會抓 96 次內頁，最壞（10 篇都是當天）480 次。要改 SPEC 5.2 的介面。
+- **第 8 步要問**：窄螢幕時側欄「移到上方」（設計稿 README）還是「收合」（SPEC 10.3）。
 
 ## SPEC 變更
 - 第 3 章技術選型：Node 版本改成 26，由 `package.json` 的 `engines.node` 統一管理。
@@ -60,4 +60,7 @@ Phase 1 第 2 步完成。下一步：第 3 步 `youtube-txt`、`youtube-hybe` f
   - 10.5：釘選卡片下方加上資訊列表（擁有者選的 B 方案）：預設列出所有釘選主題的資訊，點卡片只看該主題，有「只看未讀」切換，條件寫進 URL。
   - 10.0：入口表新增「釘選主題 → `#/pins`」。
   - 10.1、10.3：設計稿位置改成 `docs/design/`，樣式整理成 CSS 變數。
-- 第 2 步：沒有修改 SPEC（待確認的修改見「待解決」）。
+- 第 2 步（擁有者確認後）：
+  - 5.4：分類標籤是標題旁的獨立元素，不從標題切方括號；只抓列表第一頁，10 則全在範圍內時記 warn。
+  - 5.9 表格 txt-official.jp 列：改成內文 `<img>` 最多 4 張、第一張當縮圖；`og:image` 只在 `og:url` 是文章本身時才用；沒有圖就不顯示縮圖。
+  - 10.8「全文的資料格式」：段落內換行存 `\n`、段落間 `\n\n`，連續兩個以上 `<br>` 視為段落分隔；前端 renderer 開 `breaks: true`；AI 翻譯也要保留換行。

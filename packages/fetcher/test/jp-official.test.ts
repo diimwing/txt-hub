@@ -69,7 +69,10 @@ describe('parseNewsDetail (fixture)', () => {
 
   it('keeps line breaks and strips color spans / underline', () => {
     const { body } = parseNewsDetail(membershipHtml, 'https://txt-official.jp/news/01c1e2ef035a');
-    expect(body).toContain('[福岡] みずほPayPayドーム福岡：2026年12月20日(日)\n');
+    // Blank lines between paragraphs (<br><br>) survive; lines inside a block stay single "\n".
+    expect(body).toMatch(/^いつもTOMORROW X TOGETHERに温かいご声援をいただき、誠にありがとうございます。\n\n『/);
+    expect(body).toContain('**■開催日程・会場**\n[福岡] みずほPayPayドーム福岡：2026年12月20日(日)\n[東京]');
+    expect(body).toContain('2027年2月21日(日)\n\n※本企画は');
     expect(body).toContain('2026年11月20日(金)18:30～11月25日(水) 23:59まで');
     expect(body).toContain('オフライン保存');
     expect(body).not.toContain('hsl(');
