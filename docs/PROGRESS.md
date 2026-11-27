@@ -9,6 +9,7 @@ Phase 1 第 4 步完成。下一步：第 5 步 AI enrich（Gemini provider）�
   - 補充修正：用 fixture 做前端預覽時，發現 `<br><br>`（段落間空行）被轉成單一 `\n`，段落黏在一起。已修正，並加測試（39 個測試全過）。
 - **第 3 步：`youtube-txt`、`youtube-hybe` fetcher**：先把兩個頻道真實的 RSS 存成 `packages/fetcher/test/fixtures/youtube/`（2026-11-28，各 15 則，含 Shorts），再寫共用的 `src/sources/youtube.ts`（兩個來源只差 `channelId`），以及純文字轉簡化 Markdown 的 `textToMarkdown`（`src/markdown.ts`）。驗證：`pnpm test` 53 個測試全過（fixture 解析出 15 則、影片 ID 不重複、一般影片與 Shorts 的網址、作者、縮圖尺寸、XML 實體解碼、空描述、缺欄位時的備用網址；說明文字的換行／連結／hashtag；直播標題判斷不誤判 OLIVE；`since` 往前 24 小時的時間窗；RSS 失敗或解析不到時丟錯）；`pnpm typecheck` 通過；用真實網路跑一次，TXT 頻道 15 則、HYBE 頻道 1 則（`since` 設 3 天前），標題、縮圖、說明文字正確。
 - **第 4 步：`news-tw`、`news-kr`、`news-jp` fetcher + 相似標題合併**：先把 4 個查詢真實的 Google News RSS 存成 `packages/fetcher/test/fixtures/news/`（2026-11-28；繁中 2 個查詢、韓文、日文），再寫共用的 `src/sources/news.ts`（三個來源只差 `locale` 和 `queries`），以及 dedupe 階段用的 `src/pipeline/merge.ts`（新聞相似標題合併 + YouTube Shorts 合併，共用一套核心）。驗證：`pnpm test` 85 個測試全過（fixture 解析筆數、標題去掉媒體名稱（含重複兩次的）、媒體名稱當 `author`、guid 當 ID、UTC 時間、沒有摘要時不存 body、非 RSS 頁面丟錯但空結果不算錯；多個查詢去重、單一查詢失敗不影響其他、全部失敗才丟錯；韓文 fixture 100 則合併成 83 則、日文 92 → 79，且沒有遺失任何網址；48 小時邊界；併入已存項目並回傳 `updated`；不修改輸入；Shorts：TXT 頻道 15 → 14、HYBE 15 → 11，與第 3 步評估一致，會員版 hashtag 不誤合併、跨頻道或超過 1 小時不合併）；`pnpm typecheck` 通過；用真實網路跑一次（`since` 2 天前）：news-tw 0 則、news-kr 65 則、news-jp 26 則，合併後 91 → 81 則。
+  - 補充（擁有者決定）：新增排除媒體清單 `news.excludeOutlets`。驗證：`pnpm test` 89 個測試全過（名稱／網域比對、子網域、不誤擋相似名稱；真實 config 讓韓文 fixture 100 → 96，X 轉載全部排除；真實 config 格式檢查）；`pnpm typecheck` 通過；真實網路再跑一次，Howl.Link 不再出現。
 
 ## 決策紀錄
 ### 第 1 步
@@ -87,10 +88,15 @@ Phase 1 第 4 步完成。下一步：第 5 步 AI enrich（Gemini provider）�
 - **`news.fetchOgImage` 先不實作**：config 預設關閉，SPEC 5.9 標為可選。
 - **Git Bash 下 `node_modules` 的 symlink 失效**：pnpm 偵測到虛擬 store 路徑大小寫不同（`D:` vs `d:`）而重建 `node_modules`。之後一律用 PowerShell 跑 pnpm 指令。
 
+### 第 4 步之後（擁有者決定）
+- **新增 `news.excludeOutlets`（排除的媒體）**：放在 `config/sources.json` 的全域 `news` 區塊，三個新聞來源共用。每一項可以是媒體名稱或網站網域：Howl.Link 的 `<source url>` 是 `https://t.co`（X 的短網址），用網域擋可以一併擋掉其他轉載 X 貼文的網站，所以預設是 `["Howl.Link", "t.co"]`。名稱完全相同（不分大小寫）才算，避免「Yahoo」誤擋「Yahoo新聞」；網域含子網域，但 `hnse.com` 不會擋到 `mhnse.com`。
+- **在 parse 階段就丟掉**，不留到 filter 階段：被排除的根本不是新聞，也不該參與相似標題合併。`news` 是全域設定、不在 `ctx.config` 裡，所以由 `createNewsFetcher({ http, excludeOutlets })` 傳入，第 6 步管線建立 fetcher 時從 config 帶進來。
+- **韓文 fixture 保留那 4 則 X 轉載**：當作排除功能的測試資料（100 → 96）。
+
 ## 待解決
 - **新聞門檻 0.8 偏嚴（給擁有者參考，目前照 SPEC）**：韓文、日文 fixture 中相似度 0.74～0.80 的組合幾乎都是同一則新聞，例如「TXT '내일에서 기다릴게', 스포티파이 1억 돌파」和「투모로우바이투게더 ‘내일에서 기다릴게’ 스포티파이 1억 스트리밍 돌파」（0.77）。兩個可能的改法：(a) 比對前把團名別名（TXT、투바투、투모로우바이투게더、TOMORROW X TOGETHER…）統一成同一個詞；(b) 門檻降到 0.75。目前沒有看到誤合併，所以先不改，等擁有者決定。
 - **`news-tw` 目前抓不到新消息**：兩個繁中查詢最新的結果是 2026-10，真實網路跑 2 天內也是 0 則。可能要調整 `config/sources.json` 的查詢字串（例如改成「TXT」「투모로우바이투게더」加上 `hl=zh-TW`），等擁有者決定。
-- **`news-kr` 混入 X 貼文轉載站**：真實網路跑時，最新幾則是 Howl.Link（轉載 X 貼文的網站），不是新聞。可以考慮在 config 加「排除的媒體名稱」清單，等擁有者決定。
+- **之後想做：追蹤大粉的帳號更新（擁有者提出，之後再做）**：大粉通常消息靈通，想把他們的帳號更新也收進來。動手前要先確認：在哪個平台（X 要走 P2 的 X API 並計費；IG 要 Business Discovery，帳號須是專業帳號）、帳號清單放哪裡（可能沿用 5.10 的 `watch`）、非官方消息在前端和通知上要不要標示「未證實」。不能用擁有者的帳號登入抓取（CLAUDE.md）。
 - **新聞量與 AI 額度**：`news-kr` 一個查詢 2 天就有 65 則（合併後仍有 50 則以上），而 AI 一次最多處理 30 則（第 7 章 enrich）。filter 階段過濾後的實際量要在第 5～6 步再看。
 - **第 6 步要做（擁有者決定延後）**：在 `FetchContext` 加 `isKnown(externalId)`，讓 jp-official 跳過已經存過的文章、不重抓內頁。目前管線每 30 分鐘跑一次，當天有 2 篇時一天會抓 96 次內頁，最壞（10 篇都是當天）480 次。要改 SPEC 5.2 的介面。
 - **第 8 步要問（擁有者決定：做前端時再決定）**：窄螢幕時側欄「移到上方」（設計稿 README）還是「收合」（SPEC 10.3）。
@@ -122,3 +128,5 @@ Phase 1 第 4 步完成。下一步：第 5 步 AI enrich（Gemini provider）�
   - 第 6 章 `Item.body` 註解：「純文字」改成「簡化的 Markdown（10.8）；新聞類只有摘要片段」，與 5.2、10.8 一致。
   - 5.3：新增 Shorts 規則（照常收錄；同頻道、標題相同、1 小時內的 Shorts 併入一般影片的 `relatedUrls`）。
   - 第 6 章 `Item.relatedUrls` 註解：補上 Shorts 連結。
+- 第 4 步之後（擁有者確認）：
+  - 5.8：新增「排除的媒體」（`news.excludeOutlets`，媒體名稱或網域）。

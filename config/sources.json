@@ -105,7 +105,9 @@
   },
   "news": {
     "fetchOgImage": false,
-    "_comment": "開啟後只讀新聞原文頁的 <head> 取 og:image，見 SPEC.md 5.9"
+    "_comment": "開啟後只讀新聞原文頁的 <head> 取 og:image，見 SPEC.md 5.9",
+    "excludeOutlets": ["Howl.Link", "t.co"],
+    "_comment_excludeOutlets": "不收錄的媒體（SPEC.md 5.8）。每一項可以是媒體名稱（不分大小寫、完全相同）或網站網域（含子網域）。t.co 是 X 的短網址：轉載 X 貼文的網站會用它當來源網站。"
   },
   "images": {
     "maxPerItem": 4,

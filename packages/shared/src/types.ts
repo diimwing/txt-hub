@@ -235,6 +235,10 @@ export type SourcesConfig = {
 } & {
   notify: { batchThreshold: number; siteUrl: string };
   ai: { maxItemsPerRun: number; summaryMinChars: number };
-  news: { fetchOgImage: boolean };
+  news: {
+    fetchOgImage: boolean;
+    /** Outlets never stored (SPEC 5.8): an outlet name (case-insensitive) or a site domain (incl. subdomains). */
+    excludeOutlets: string[];
+  };
   images: { maxPerItem: number; minSizePx: number; refreshExpiringWithinDays: number };
 };

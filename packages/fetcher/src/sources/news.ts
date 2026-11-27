@@ -64,14 +64,40 @@ export function extractSnippet(descriptionHtml: string, headline: string, outlet
   return textToMarkdown(text, { maxChars: MAX_SNIPPET_CHARS });
 }
 
-export function parseFeed(xml: string, sourceId: NewsSourceId): RawItem[] {
+/**
+ * True when the outlet is on the exclude list (SPEC 5.8): an entry matches the outlet name
+ * (case-insensitive, whole name) or the outlet site's host, including subdomains.
+ */
+export function isExcludedOutlet(outlet: string, siteUrl: string | undefined, exclude: readonly string[]): boolean {
+  if (exclude.length === 0) return false;
+  const name = collapse(outlet).toLowerCase();
+  let host = '';
+  try {
+    host = siteUrl ? new URL(siteUrl).hostname.toLowerCase() : '';
+  } catch {
+    // not a URL: match by name only
+  }
+  return exclude.some((raw) => {
+    const e = collapse(raw).toLowerCase();
+    return e !== '' && (e === name || (host !== '' && (host === e || host.endsWith(`.${e}`))));
+  });
+}
+
+export interface ParseOptions {
+  excludeOutlets?: readonly string[];
+}
+
+export function parseFeed(xml: string, sourceId: NewsSourceId, opts: ParseOptions = {}): RawItem[] {
+  const exclude = opts.excludeOutlets ?? [];
   const $ = cheerio.load(xml, { xml: true });
   // Zero items is a normal search result; a page that is not RSS at all (error / consent page) is not.
   if ($('rss > channel').length === 0) throw new Error(`${sourceId}: response is not an RSS feed`);
   const items: RawItem[] = [];
   $('item').each((_, el) => {
     const entry = $(el);
-    const outlet = collapse(entry.find('> source').first().text());
+    const source = entry.find('> source').first();
+    const outlet = collapse(source.text());
+    if (isExcludedOutlet(outlet, source.attr('url'), exclude)) return;
     const title = stripOutlet(entry.find('> title').first().text(), outlet);
     const link = entry.find('> link').first().text().trim();
     const guid = entry.find('> guid').first().text().trim();
@@ -93,6 +119,8 @@ export function parseFeed(xml: string, sourceId: NewsSourceId): RawItem[] {
 
 export interface NewsDeps {
   http: HttpClient;
+  /** `news.excludeOutlets` from config/sources.json (a global section, not in `ctx.config`). */
+  excludeOutlets?: readonly string[];
 }
 
 export function createNewsFetcher(id: NewsSourceId, deps: NewsDeps): SourceFetcher {
@@ -110,7 +138,7 @@ export function createNewsFetcher(id: NewsSourceId, deps: NewsDeps): SourceFetch
       for (const query of queries) {
         try {
           const xml = await deps.http.getText(searchUrl(query, locale));
-          for (const item of parseFeed(xml, id)) {
+          for (const item of parseFeed(xml, id, { excludeOutlets: deps.excludeOutlets })) {
             // The same article often comes back for several queries.
             if (Date.parse(item.publishedAt) >= cutoff && !byId.has(item.externalId)) byId.set(item.externalId, item);
           }

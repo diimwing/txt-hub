@@ -3,7 +3,15 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import type { NewsSourceConfig } from '@txt-hub/shared';
 import { HttpError, type HttpClient } from '../src/http.ts';
-import { createNewsFetcher, extractSnippet, parseFeed, searchUrl, stripOutlet } from '../src/sources/news.ts';
+import { loadConfig } from '../src/config.ts';
+import {
+  createNewsFetcher,
+  extractSnippet,
+  isExcludedOutlet,
+  parseFeed,
+  searchUrl,
+  stripOutlet,
+} from '../src/sources/news.ts';
 import type { FetchContext, Logger } from '../src/sources/types.ts';
 
 const fixture = (name: string) =>
@@ -83,6 +91,25 @@ describe('parseFeed', () => {
   });
 });
 
+describe('excluded outlets', () => {
+  it('matches the outlet name (case-insensitive, whole name) or the site host incl. subdomains', () => {
+    expect(isExcludedOutlet('Howl.Link', 'https://t.co', ['howl.link'])).toBe(true);
+    expect(isExcludedOutlet('Someone', 'https://t.co', ['t.co'])).toBe(true);
+    expect(isExcludedOutlet('Yahoo新聞', 'https://tw.news.yahoo.com', ['yahoo.com'])).toBe(true);
+    expect(isExcludedOutlet('Yahoo新聞', 'https://tw.news.yahoo.com', ['Yahoo'])).toBe(false);
+    expect(isExcludedOutlet('MHN스포츠', 'https://mhnse.com', ['hnse.com'])).toBe(false);
+    expect(isExcludedOutlet('A', 'not a url', ['a'])).toBe(true);
+    expect(isExcludedOutlet('A', undefined, ['', ' '])).toBe(false);
+  });
+
+  it('drops the X repost items of the real Korean feed with the real config (100 → 96)', async () => {
+    const { sources } = await loadConfig();
+    const kept = parseFeed(kr, 'news-kr', { excludeOutlets: sources.news.excludeOutlets });
+    expect(kept).toHaveLength(96);
+    expect(kept.some((i) => i.author === 'Howl.Link' || / on X\b/.test(i.title))).toBe(false);
+  });
+});
+
 describe('stripOutlet / extractSnippet', () => {
   it('only strips a real " - outlet" suffix', () => {
     expect(stripOutlet('TXT 新歌 - 自由時報', '自由時報')).toBe('TXT 新歌');
@@ -150,6 +177,13 @@ describe('createNewsFetcher', () => {
     expect(items.every((i) => i.publishedAt >= '2026-11-26T00:00:00.000Z')).toBe(true);
     const times = items.map((i) => i.publishedAt);
     expect(times).toEqual([...times].sort().reverse());
+  });
+
+  it('applies excludeOutlets from deps', async () => {
+    const cfg: NewsSourceConfig = { ...config, locale: KR, queries: ['투모로우바이투게더'] };
+    const http = fakeHttp({ [searchUrl('투모로우바이투게더', KR)]: kr });
+    const items = await createNewsFetcher('news-kr', { http, excludeOutlets: ['t.co'] }).fetch(ctx('2020-01-01T00:00:00Z', cfg));
+    expect(items).toHaveLength(96);
   });
 
   it('returns nothing (without failing) when the feeds have nothing recent', async () => {

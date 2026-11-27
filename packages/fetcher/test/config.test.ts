@@ -30,6 +30,12 @@ describe('config/', () => {
     }
   });
 
+  it('news.excludeOutlets is a list of non-empty strings', async () => {
+    const { sources } = await loadConfig();
+    expect(Array.isArray(sources.news.excludeOutlets)).toBe(true);
+    for (const e of sources.news.excludeOutlets) expect(typeof e === 'string' && e.trim() !== '').toBe(true);
+  });
+
   it('config does not contain an AI model name (must come from AI_MODEL env)', async () => {
     const { sources } = await loadConfig();
     expect(sources.ai).not.toHaveProperty('model');
