@@ -17,8 +17,13 @@ Phase 1 第 1 步完成。下一步：第 2 步 `jp-official` fetcher + fixture 
 - **tsconfig 額外開 `noUncheckedIndexedAccess`**：解析 HTML／RSS 時，陣列和物件取值較常出現 undefined，提早由型別擋下。
 - **`pnpm fetch` 改成 `pnpm run fetch`**：`pnpm fetch` 是 pnpm 內建指令（預先下載套件），不會執行自訂 script。
 
+- **設計稿放在 `docs/design/`**（擁有者提供）：第 8 步做前端時照設計稿的版面、尺寸、顏色，樣式整理成 CSS 變數，不照搬 inline style。已寫進 CLAUDE.md 和 SPEC 10.1、10.3。
+
+- **`#/pins` 的資訊列表重用全部資訊頁的卡片元件**：行為一致，不必維護兩套；點釘選卡片篩選時也算「看過」，呼叫 `markPinSeen`，否則篩選後仍顯示「N 則新動態」會很奇怪。
+- **沒有釘選時顯示說明文字**：設計稿沒畫空狀態，我自行補上，第 8.5 步實作前可再調整。
+
 ## 待解決
-- SPEC 5.2 `RawItem.body` 的註解寫「純文字」，但 10.8 規定 `body` 存簡化的 Markdown。shared 型別已依 10.8 寫成 Markdown；需要擁有者確認後，把 5.2 的註解改成一致。
+（目前沒有）
 
 ## SPEC 變更
 - 第 3 章技術選型：Node 版本改成 26，由 `package.json` 的 `engines.node` 統一管理。
@@ -28,3 +33,10 @@ Phase 1 第 1 步完成。下一步：第 2 步 `jp-official` fetcher + fixture 
 - 8.1：模型名稱只從 `AI_MODEL` 讀取，`config/` 不放預設值；沒設定時管線失敗，並在 Discord `#系統` 說明缺少 `AI_MODEL`。
 - 10.0：標題「兩個頁面」改成「頁面與路由」。
 - 第 11 章 `fetch.yml`：`node-version: 22` 改成 `node-version-file: package.json`。
+- 第 1 步之後、第 2 步之前（擁有者確認）：
+  - 5.2：`RawItem.body` 的註解從「純文字」改成「簡化的 Markdown」，以 10.8 為準。
+  - 第 10 章：小節順序改成 10.0 → 10.8；10.2 的功能清單改成 F1 → F18。只移動段落，內容沒改。
+  - 10.5：依設計稿改寫，釘選追蹤是獨立分頁 `#/pins`，保留完整左側欄；時間軸項目可點擊進詳細頁；寫明首頁「重要」裡的釘選入口。
+  - 10.5：釘選卡片下方加上資訊列表（擁有者選的 B 方案）：預設列出所有釘選主題的資訊，點卡片只看該主題，有「只看未讀」切換，條件寫進 URL。
+  - 10.0：入口表新增「釘選主題 → `#/pins`」。
+  - 10.1、10.3：設計稿位置改成 `docs/design/`，樣式整理成 CSS 變數。

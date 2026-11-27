@@ -41,3 +41,4 @@
 - 時間一律存成帶時區的 ISO 8601 字串；顯示時轉成 Asia/Taipei。
 - 一個來源失敗不能讓整個管線失敗（`Promise.allSettled`）。
 - 前端讀寫 localStorage 一律包 try/catch。
+- 前端（Phase 1 第 8 步起）參考 `docs/design/` 的設計稿，動手前先讀 `docs/design/README.md`。版面、尺寸、顏色照設計稿；樣式整理成 CSS 變數與元件樣式，不要照搬設計稿的 inline style，也不要搬示意資料。

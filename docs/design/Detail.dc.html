@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>TXT Hub 詳細內容</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F7}
+a{color:#2F4AC2}a:hover{color:#1E3291}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F4F5F7; color: #15171C; font-family: Inter, 'Noto Sans TC', 'Noto Sans KR', 'Noto Sans JP', system-ui, sans-serif; font-size: 14px; line-height: 1.6">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E5EA">
+<div style="max-width: 1240px; margin: 0 auto; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px">
+<span style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em">TXT Hub</span>
+<nav aria-label="主要頁面" style="display: flex; gap: 20px">
+<a href="Home.dc.html" style="display: inline-flex; align-items: center; height: 56px; padding: 0 4px; border-bottom: 3px solid transparent; color: #3A3F4B; font-weight: 500; text-decoration: none">首頁</a>
+<a href="Main.dc.html" aria-current="page" style="display: inline-flex; align-items: center; height: 56px; padding: 0 4px; border-bottom: 3px solid #2F4AC2; color: #15171C; font-weight: 700; text-decoration: none">全部資訊</a>
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 56px; padding: 0 4px; border-bottom: 3px solid transparent; color: #3A3F4B; font-weight: 500; text-decoration: none">收藏</a>
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 56px; padding: 0 4px; border-bottom: 3px solid transparent; color: #3A3F4B; font-weight: 500; text-decoration: none">釘選</a>
+</nav>
+</div>
+</header>
+
+<div style="max-width: 1240px; margin: 0 auto; padding: 16px 24px 56px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px; font-size: 13px">
+<a href="Main.dc.html" style="text-decoration: none">← 返回全部資訊</a>
+<span style="color: #5C6270">畫面中的內容是示意資料。每一則資訊都有自己的詳細頁，這裡以一則日文公告為例。</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<article style="flex: 999 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 14px; padding: 28px 32px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px">
+<span style="padding: 2px 8px; border-radius: 4px; font-weight: 600; background: #E0E7FF; color: #3730A3">公告</span>
+<span style="padding: 2px 8px; border-radius: 4px; border: 1px solid #D5D8DF; color: #3A3F4B">主題：日本粉絲見面會</span>
+<span style="color: #5C6270">日本官網 txt-official.jp · 日文 · 11/27（五）10:00 台灣時間</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.4; font-weight: 700; letter-spacing: -0.01em">{{title}}</h1>
+<sc-if value="{{showSub}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; color: #5C6270; font-size: 15px">{{subTitle}}</p></sc-if>
+</div>
+
+<div role="group" aria-label="顯示語言" style="display: inline-flex; align-self: flex-start; padding: 3px; border-radius: 10px; background: #EEF0F4">
+<button onClick="{{showOrig}}" aria-pressed="{{isOrig}}" style="{{origStyle}}">原文（日文）</button>
+<button onClick="{{showZh}}" aria-pressed="{{isZh}}" style="{{zhStyle}}">中文翻譯</button>
+</div>
+
+<section aria-label="AI 摘要" style="background: #F6F7FB; border-radius: 10px; padding: 14px 18px">
+<div style="font-size: 12px; font-weight: 700; color: #2F4AC2; margin-bottom: 6px">AI 摘要</div>
+<ul style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px">
+<li>確定舉辦日本粉絲見面會，共 2 個城市 4 場（示意）</li>
+<li>官方粉絲俱樂部會員先行抽選：12/5（五）12:00 ～ 12/12（五）23:59（日本時間）</li>
+<li>一般售票時程與票價將另行公告</li>
+<li>入場需要本人身分驗證，票券不可轉讓</li>
+</ul>
+</section>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button onClick="{{openImg}}" aria-label="查看大圖" style="position: relative; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 10px; background: #E6E8EE; display: flex; align-items: center; justify-content: center; color: #7A8090; gap: 8px; font-size: 13px; padding: 0">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="m21 16-5-5-9 9"></path></svg>公告主視覺（示意）
+</button>
+<div style="display: flex; gap: 8px">
+<span style="width: 120px; height: 68px; border-radius: 6px; background: #E6E8EE; outline: 2px solid #2F4AC2"></span>
+<span style="width: 120px; height: 68px; border-radius: 6px; background: #E6E8EE"></span>
+<span style="width: 120px; height: 68px; border-radius: 6px; background: #E6E8EE"></span>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.85; color: #23262E; max-width: 720px">
+<sc-for list="{{paras}}" as="pp" hint-placeholder-count="6">
+<sc-if value="{{pp.isHead}}" hint-placeholder-val="{{ false }}"><h2 style="margin: 10px 0 0; font-size: 17px; font-weight: 700">{{pp.text}}</h2></sc-if>
+<sc-if value="{{pp.isText}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; white-space: pre-line">{{pp.text}}</p></sc-if>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 14px; border-top: 1px solid #EEF0F3">
+<a href="#" style="display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid #D5D8DF; color: #15171C; font-weight: 600; text-decoration: none">開啟原文網頁</a>
+<span style="font-size: 12px; color: #5C6270">翻譯與摘要由 AI 產生，日期、時間、票務規定請以原文為準。</span>
+</div>
+</article>
+
+<aside style="flex: 1 1 280px; max-width: 340px; display: flex; flex-direction: column; gap: 14px">
+
+<div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<button onClick="{{toggleStar}}" aria-pressed="{{starred}}" style="{{starStyle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="{{starFill}}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"></path></svg>{{starLabel}}</button>
+<button onClick="{{togglePin}}" aria-pressed="{{pinned}}" style="{{pinStyle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4h6l-1 6 4 3v2H6v-2l4-3z"></path><path d="M12 15v6"></path></svg>{{pinLabel}}</button>
+<button onClick="{{toggleRead}}" style="display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 8px; border: 1px solid #D5D8DF; background: #FFFFFF; color: #15171C; font-size: 14px">{{readLabel}}</button>
+</div>
+
+<section aria-label="相關事件" style="background: #15171C; color: #FFFFFF; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; font-weight: 600; color: #C9CDD6">這則公告提到的時間</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-weight: 600">FC 會員先行抽選（示意）</span>
+<span style="font-size: 13px; color: #C9CDD6">12/5（五）11:00 ～ 12/12（五）22:59 台灣時間</span>
+<span style="font-size: 12px; color: #C9CDD6">原文：日本時間 12:00 ～ 23:59</span>
+<span style="font-size: 13px; color: #FDBA74; font-weight: 600">8 天後開始</span>
+</div>
+<a href="#" style="display: inline-flex; align-self: flex-start; align-items: center; height: 34px; padding: 0 14px; border-radius: 6px; background: #FFFFFF; color: #15171C; font-size: 13px; font-weight: 600; text-decoration: none">加入 Google 日曆</a>
+</section>
+
+<section aria-label="同一主題的其他資訊" style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; font-weight: 600; color: #5C6270">同一主題的其他資訊</div>
+<ol style="margin: 0; padding: 0; list-style: none; border-left: 2px solid #D5D8DF; display: flex; flex-direction: column; gap: 12px">
+<li style="padding-left: 12px"><div style="font-size: 12px; color: #5C6270">現在這則 · 2 小時前</div><div style="font-weight: 600">粉絲見面會確定舉辦通知（示意）</div></li>
+<li style="padding-left: 12px"><a href="#" style="text-decoration: none; color: #15171C"><div style="font-size: 12px; color: #5C6270">X · 1 小時前</div><div>見面會預告影片公開（示意）</div></a></li>
+<li style="padding-left: 12px"><a href="#" style="text-decoration: none; color: #15171C"><div style="font-size: 12px; color: #5C6270">新聞 · 40 分鐘前</div><div>日本媒體報導見面會消息（示意）</div></a></li>
+</ol>
+</section>
+
+<div style="font-size: 12px; color: #5C6270; padding: 0 4px">抓取時間 11/27 10:30 · 原文發布 11/27 11:00 JST</div>
+</aside>
+</div>
+
+<nav aria-label="上一則與下一則" style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="Detail.dc.html" style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; color: #15171C; text-decoration: none"><span style="font-size: 12px; color: #5C6270">← 上一則</span><span style="font-weight: 600">[直播] TXT 年末特別直播預告（示意）</span></a>
+<a href="Detail.dc.html" style="flex: 1 1 260px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding: 14px 18px; background: #15171C; border-radius: 12px; color: #FFFFFF; text-decoration: none; text-align: right"><span style="font-size: 12px; color: #C9CDD6">下一則未讀 →（鍵盤 n）</span><span style="font-weight: 600">世界巡演台北站 確定加場（示意）</span></a>
+</nav>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { zh: false, star: false, pin: false, read: true };
+  }
+  renderVals() {
+    const S = this.state;
+    const set = (p) => this.setState(p);
+    const JA = [
+      ['t', 'いつもTOMORROW X TOGETHERを応援いただき、誠にありがとうございます。（※本文はデザイン確認用のサンプルです）'],
+      ['t', 'この度、日本でのファンミーティング開催が決定いたしました。皆さまにお会いできる日を、メンバー一同心より楽しみにしております。'],
+      ['h', '■ 公演概要'],
+      ['t', '日程・会場：2都市・全4公演（詳細は後日発表）\n開場・開演時間：決定次第お知らせいたします'],
+      ['h', '■ チケット受付（オフィシャルファンクラブ会員先行）'],
+      ['t', '受付期間：12月5日（金）12:00 ～ 12月12日（金）23:59\n受付方法：ファンクラブサイトの受付ページよりお申し込みください\n※お一人様1公演につき1枚まで'],
+      ['h', '■ 注意事項'],
+      ['t', 'ご入場の際、本人確認を実施いたします。チケットの転売・譲渡は禁止です。\n公演内容は予告なく変更となる場合がございます。あらかじめご了承ください。']
+    ];
+    const ZH = [
+      ['t', '感謝大家一直以來對 TOMORROW X TOGETHER 的支持。（※內文為設計確認用的示意資料）'],
+      ['t', '這次確定將在日本舉辦粉絲見面會。成員們都非常期待與大家見面的那一天。'],
+      ['h', '■ 演出概要'],
+      ['t', '日程・場地：2 個城市，共 4 場（詳情日後公布）\n開放入場・開演時間：確定後另行公告'],
+      ['h', '■ 票券受理（官方粉絲俱樂部會員先行）'],
+      ['t', '受理期間：12 月 5 日（五）12:00 ～ 12 月 12 日（五）23:59（日本時間）\n受理方式：請從粉絲俱樂部網站的受理頁面申請\n※每人每場限購 1 張'],
+      ['h', '■ 注意事項'],
+      ['t', '入場時將進行本人身分確認。禁止轉售、轉讓票券。\n演出內容可能未經預告而變更，敬請見諒。']
+    ];
+    const src = S.zh ? ZH : JA;
+    const seg = (on) => 'height: 34px; padding: 0 14px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 600; ' + (on ? 'background: #FFFFFF; color: #15171C; box-shadow: 0 1px 2px rgba(15,17,22,0.12)' : 'background: transparent; color: #5C6270');
+    const act = (on) => 'display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 600; ' + (on ? 'border: 1px solid #15171C; background: #15171C; color: #FFFFFF' : 'border: 1px solid #D5D8DF; background: #FFFFFF; color: #15171C');
+    const tJa = '[ EVENT & LIVE ] ファンミーティング開催決定のお知らせ（サンプル）';
+    const tZh = '[ 活動・演出 ] 粉絲見面會確定舉辦通知（示意）';
+    return {
+      title: S.zh ? tZh : tJa, subTitle: S.zh ? tJa : tZh, showSub: true,
+      paras: src.map((r) => ({ isHead: r[0] === 'h', isText: r[0] === 't', text: r[1] })),
+      isOrig: !S.zh, isZh: S.zh, origStyle: seg(!S.zh), zhStyle: seg(S.zh),
+      showOrig: () => set({ zh: false }), showZh: () => set({ zh: true }),
+      starred: S.star, starFill: S.star ? '#D97706' : 'none', starLabel: S.star ? '已收藏' : '收藏',
+      starStyle: act(S.star), toggleStar: () => set({ star: !S.star }),
+      pinned: S.pin, pinLabel: S.pin ? '已釘選「日本粉絲見面會」' : '釘選這個主題', pinStyle: act(S.pin), togglePin: () => set({ pin: !S.pin }),
+      readLabel: S.read ? '標為未讀' : '標為已讀', toggleRead: () => set({ read: !S.read }),
+      openImg: () => {}
+    };
+  }
+}
+</script>
+</body>
+</html>

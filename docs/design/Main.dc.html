@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>TXT Hub 主頁</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F7}
+a{color:#2F4AC2}a:hover{color:#1E3291}
+button{font-family:inherit;cursor:pointer}
+input:focus{outline:2px solid #2F4AC2;outline-offset:1px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F4F5F7; color: #15171C; font-family: Inter, 'Noto Sans TC', 'Noto Sans KR', 'Noto Sans JP', system-ui, sans-serif; font-size: 14px; line-height: 1.55">
+
+<header style="background: #FFFFFF; border-bottom: 1px solid #E3E5EA">
+<div style="max-width: 1320px; margin: 0 auto; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px">
+<span style="font-size: 20px; font-weight: 700; letter-spacing: -0.02em">TXT Hub</span>
+<nav aria-label="主要頁面" style="display: flex; gap: 20px">
+<a href="Home.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 56px; padding: 0 4px; border-bottom: 3px solid transparent; color: #3A3F4B; font-weight: 500; text-decoration: none">首頁</a>
+<button onClick="{{goFeed}}" aria-current="{{feedCurrent}}" style="{{tabFeedStyle}}">全部資訊<span style="padding: 0 7px; border-radius: 999px; background: #DC2626; color: #FFFFFF; font-size: 11px; font-weight: 700; line-height: 18px">{{unreadTotal}}</span></button>
+<button onClick="{{showBookmarks}}" aria-current="{{bmCurrent}}" style="{{tabBmStyle}}">收藏</button>
+<button onClick="{{showPins}}" aria-current="{{pinsCurrent}}" style="{{tabPinsStyle}}">釘選<sc-if value="{{pinNewAny}}" hint-placeholder-val="{{ true }}"><span style="padding: 0 7px; border-radius: 999px; background: #DC2626; color: #FFFFFF; font-size: 11px; font-weight: 700; line-height: 18px; background: #2F4AC2">{{pinNewTotal}}</span></sc-if></button>
+</nav>
+<label style="flex: 1 1 260px; max-width: 440px; margin-left: auto; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid #D5D8DF; border-radius: 8px; background: #F8F9FB; color: #5C6270">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">搜尋</span>
+<input type="search" value="{{q}}" onChange="{{onSearch}}" placeholder="搜尋（例如：年曆、售票）" style="flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; color: #15171C; outline: none">
+<span style="font-size: 12px; border: 1px solid #D5D8DF; border-radius: 4px; padding: 0 6px">/</span>
+</label>
+<button onClick="{{openAdd}}" style="display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 8px; border: 0; background: #2F4AC2; color: #FFFFFF; font-size: 13px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>新增網址</button>
+</div>
+</header>
+
+<div style="max-width: 1320px; margin: 0 auto; padding: 16px 24px 48px; display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+
+<aside style="flex: 1 1 220px; max-width: 260px; display: flex; flex-direction: column; gap: 16px">
+<section aria-label="即將到來" style="background: #15171C; color: #FFFFFF; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; font-weight: 600; color: #C9CDD6">即將到來</div>
+<sc-for list="{{events}}" as="e" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 1px; padding: 6px 0; border-top: 1px solid #2E323B">
+<span style="font-size: 13px; font-weight: 600">{{e.title}}</span>
+<span style="font-size: 12px; color: #C9CDD6">{{e.when}} · <span style="color: #FDBA74; font-weight: 600">{{e.countdown}}</span></span>
+</div>
+</sc-for>
+</section>
+<nav aria-label="分類" style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 8px">
+<button onClick="{{showBookmarks}}" style="{{bookmarkNavStyle}}"><span style="display: flex; align-items: center; gap: 8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"></path></svg>收藏</span><span style="font-size: 12px; color: #5C6270">{{bookmarkCount}}</span></button>
+<div style="height: 1px; background: #E3E5EA; margin: 6px 4px"></div>
+<div style="padding: 6px 10px; font-size: 12px; font-weight: 600; color: #5C6270">分類</div>
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="10">
+<button onClick="{{c.pick}}" style="{{c.style}}"><span>{{c.label}}</span><span style="font-size: 12px; color: #5C6270">{{c.count}}</span></button>
+</sc-for>
+</nav>
+<section aria-label="我追蹤的來源" style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; font-weight: 600; color: #5C6270">我追蹤的來源</div>
+<sc-for list="{{watches}}" as="w" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid #EEF0F3">
+<div style="display: flex; align-items: center; gap: 6px"><span style="flex: 1; min-width: 0; font-weight: 500">{{w.title}}</span><button onClick="{{w.remove}}" style="border: 0; background: transparent; color: #5C6270; font-size: 12px; padding: 4px">停止</button></div>
+<div style="font-size: 12px; color: {{w.statusColor}}">{{w.kind}} · {{w.status}}</div>
+</div>
+</sc-for>
+<button onClick="{{openAddWatch}}" style="align-self: flex-start; border: 0; background: transparent; color: #2F4AC2; font-size: 13px; padding: 2px 0">＋ 追蹤新的來源</button>
+</section>
+<div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 8px">
+<div style="padding: 6px 10px; font-size: 12px; font-weight: 600; color: #5C6270">來源</div>
+<sc-for list="{{srcIcons}}" as="s" hint-placeholder-count="5">
+<button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="{{s.rowStyle}}"><span>{{s.label}}</span><sc-if value="{{s.hasBadge}}" hint-placeholder-val="{{ true }}"><span style="min-width: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #DC2626; color: #FFFFFF; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center">{{s.badge}}</span></sc-if></button>
+</sc-for>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 12px; font-weight: 600; color: #5C6270">成員</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<button style="padding: 4px 10px; border-radius: 999px; border: 1px solid #D5D8DF; background: #FFFFFF; font-size: 12px">SOOBIN</button>
+<button style="padding: 4px 10px; border-radius: 999px; border: 1px solid #D5D8DF; background: #FFFFFF; font-size: 12px">YEONJUN</button>
+<button style="padding: 4px 10px; border-radius: 999px; border: 1px solid #D5D8DF; background: #FFFFFF; font-size: 12px">BEOMGYU</button>
+<button style="padding: 4px 10px; border-radius: 999px; border: 1px solid #D5D8DF; background: #FFFFFF; font-size: 12px">TAEHYUN</button>
+<button style="padding: 4px 10px; border-radius: 999px; border: 1px solid #D5D8DF; background: #FFFFFF; font-size: 12px">HUENINGKAI</button>
+</div>
+</div>
+</aside>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+
+
+<sc-if value="{{isPinsView}}" hint-placeholder-val="{{ false }}">
+<section id="pins" aria-label="釘選追蹤" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 8px; font-weight: 600">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4h6l-1 6 4 3v2H6v-2l4-3z"></path><path d="M12 15v6"></path></svg>
+<span style="font-size: 18px">釘選追蹤</span> <span style="font-size: 12px; font-weight: 400; color: #5C6270">相關新消息會自動歸到這裡</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px">
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="2">
+<div style="{{p.cardStyle}}">
+<div style="display: flex; align-items: flex-start; gap: 8px">
+<div style="flex: 1; min-width: 0">
+<div style="font-weight: 600; font-size: 15px">{{p.title}}</div>
+<div style="font-size: 13px; color: {{p.subColor}}">{{p.next}}</div>
+</div>
+<sc-if value="{{p.hasNew}}" hint-placeholder-val="{{ true }}"><span style="flex: none; padding: 2px 8px; border-radius: 999px; background: #2F4AC2; color: #FFFFFF; font-size: 12px; font-weight: 600">{{p.newCount}} 則新動態</span></sc-if>
+<sc-if value="{{p.ended}}" hint-placeholder-val="{{ false }}"><span style="flex: none; padding: 2px 8px; border-radius: 999px; background: #E3E5EA; color: #3A3F4B; font-size: 12px; font-weight: 600">已結束</span></sc-if>
+</div>
+<sc-if value="{{p.open}}" hint-placeholder-val="{{ false }}">
+<ol style="margin: 0; padding: 0; list-style: none; border-left: 2px solid #D5D8DF; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{p.timeline}}" as="t" hint-placeholder-count="3">
+<li style="padding-left: 12px; font-size: 13px"><span style="color: #5C6270">{{t.time}}</span>　{{t.title}}</li>
+</sc-for>
+</ol>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-if value="{{p.ended}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{p.toBookmarks}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #2F4AC2; background: #FFFFFF; color: #2F4AC2; font-size: 13px">移到收藏</button>
+</sc-if>
+<button onClick="{{p.toggleOpen}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #D5D8DF; background: #FFFFFF; color: #15171C; font-size: 13px">{{p.openLabel}}</button>
+<button onClick="{{p.unpin}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 0; background: transparent; color: #5C6270; font-size: 13px">取消釘選</button>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+
+<sc-if value="{{showList}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<h1 style="margin: 0; font-size: 18px; font-weight: 700">{{listTitle}}</h1>
+<span style="font-size: 13px; color: #5C6270">{{listCount}} 則 · 未讀 {{unreadTotal}}</span>
+<span style="flex: 1"></span>
+<button onClick="{{toggleUnreadOnly}}" aria-pressed="{{unreadOnly}}" style="{{unreadOnlyStyle}}">只看未讀</button>
+<button onClick="{{markAllRead}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #D5D8DF; background: #FFFFFF; color: #15171C; font-size: 13px">全部標為已讀</button>
+</div>
+</sc-if>
+
+<sc-for list="{{pending}}" as="pd" hint-placeholder-count="0">
+<div style="display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 1px dashed #9AA5D9; border-radius: 12px; padding: 14px 18px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F4AC2" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.6"></path></svg>
+<div style="flex: 1; min-width: 0"><div style="font-weight: 600">處理中：{{pd.label}}</div><div style="font-size: 12px; color: #5C6270; overflow-wrap: anywhere">{{pd.url}} · 約 1～3 分鐘後出現</div></div>
+</div>
+</sc-for>
+<sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #E3E5EA; border-radius: 12px; padding: 48px 24px; text-align: center; color: #5C6270">{{emptyText}}</div>
+</sc-if>
+
+<sc-for list="{{items}}" as="it" hint-placeholder-count="5">
+<article style="{{it.cardStyle}}">
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<span style="{{it.dotStyle}}"></span>
+<div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px">
+<span style="{{it.badgeStyle}}">{{it.catLabel}}</span>
+<sc-if value="{{it.urgent}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 4px; background: #C2410C; color: #FFFFFF; font-weight: 600">緊急</span></sc-if>
+<sc-if value="{{it.manual}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 4px; background: #15171C; color: #FFFFFF; font-weight: 600">手動新增</span></sc-if>
+<sc-if value="{{it.hasTopic}}" hint-placeholder-val="{{ false }}"><span style="padding: 2px 8px; border-radius: 4px; border: 1px solid #D5D8DF; color: #3A3F4B">主題：{{it.topicTitle}}</span></sc-if>
+<span style="color: #5C6270">{{it.source}} · {{it.lang}} · {{it.time}}</span>
+<span style="flex: 1"></span>
+<button onClick="{{it.toggleStar}}" aria-label="{{it.starLabel}}" aria-pressed="{{it.starred}}" style="width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: transparent; color: {{it.starColor}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="{{it.starFill}}" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z"></path></svg></button>
+</div>
+<h2 style="margin: 0; font-size: 16px; line-height: 1.45; font-weight: 600"><a href="Detail.dc.html" style="color: #15171C; text-decoration: none">{{it.shownTitle}}</a></h2>
+<sc-if value="{{it.hasSummary}}" hint-placeholder-val="{{ false }}">
+<div style="background: #F6F7FB; border-radius: 8px; padding: 10px 14px">
+<div style="font-size: 12px; font-weight: 600; color: #2F4AC2; margin-bottom: 4px">AI 摘要</div>
+<ul style="margin: 0; padding-left: 18px">
+<sc-for list="{{it.summary}}" as="s" hint-placeholder-count="3"><li>{{s}}</li></sc-for>
+</ul>
+</div>
+</sc-if>
+<sc-if value="{{it.hasBody}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; color: #3A3F4B; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden">{{it.shownBody}}</p>
+</sc-if>
+<sc-if value="{{it.hasNote}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; color: #3A3F4B; background: #FFF8E6; border-radius: 6px; padding: 6px 10px">備註：{{it.note}}</div>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px">
+<a href="Detail.dc.html" style="display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 6px; background: #15171C; color: #FFFFFF; font-size: 13px; font-weight: 600; text-decoration: none">閱讀全文</a>
+<sc-if value="{{it.canTranslate}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{it.toggleZh}}" style="{{it.zhBtnStyle}}">{{it.zhLabel}}</button>
+</sc-if>
+<button onClick="{{it.toggleRead}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid #D5D8DF; background: #FFFFFF; color: #15171C; font-size: 13px">{{it.readLabel}}</button>
+<sc-if value="{{it.hasTopic}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{it.togglePin}}" style="{{it.pinBtnStyle}}">{{it.pinLabel}}</button>
+</sc-if>
+<a href="#" style="display: inline-flex; align-items: center; height: 32px; padding: 0 4px; font-size: 13px">開啟原文</a>
+</div>
+</div>
+<sc-if value="{{it.hasImg}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{it.openImg}}" aria-label="查看圖片" style="{{it.thumbStyle}}">
+<sc-if value="{{it.isVideo}}" hint-placeholder-val="{{ false }}"><span style="width: 36px; height: 36px; border-radius: 50%; background: rgba(21,23,28,0.72); display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></span></sc-if>
+<sc-if value="{{it.isPhoto}}" hint-placeholder-val="{{ true }}"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7A8090" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="m21 16-5-5-9 9"></path></svg></sc-if>
+<sc-if value="{{it.hasDur}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: 6px; bottom: 6px; padding: 0 6px; border-radius: 4px; background: rgba(21,23,28,0.82); color: #FFFFFF; font-size: 11px; font-weight: 600; line-height: 18px">{{it.dur}}</span></sc-if>
+<sc-if value="{{it.hasMore}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: 6px; bottom: 6px; padding: 0 6px; border-radius: 4px; background: rgba(21,23,28,0.82); color: #FFFFFF; font-size: 11px; font-weight: 600; line-height: 18px">+{{it.more}}</span></sc-if>
+</button>
+</sc-if>
+</div>
+</article>
+</sc-for>
+
+</main>
+</div>
+
+<sc-if value="{{addOpen}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="新增網址" style="position: fixed; inset: 0; z-index: 40; background: rgba(15,17,22,0.5); display: flex; align-items: flex-start; justify-content: center; padding: 80px 24px 24px">
+<div style="width: min(560px, 100%); background: #FFFFFF; border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 20px 60px rgba(15,17,22,0.25)">
+<div style="display: flex; align-items: center"><h2 style="margin: 0; flex: 1; font-size: 18px">新增網址</h2><button onClick="{{closeAdd}}" aria-label="關閉" style="width: 36px; height: 36px; border: 0; border-radius: 8px; background: #F1F2F5; display: inline-flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">網址
+<input type="url" value="{{addUrl}}" onChange="{{onAddUrl}}" placeholder="https://" style="height: 42px; padding: 0 12px; border: 1px solid #C7CBD3; border-radius: 8px; font: inherit">
+</label>
+<sc-if value="{{hasDetect}}" hint-placeholder-val="{{ false }}">
+<div style="font-size: 13px; color: #3A3F4B">判斷類型：<strong>{{detectLabel}}</strong></div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-weight: 500">要怎麼處理？</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button onClick="{{pickLink}}" aria-pressed="{{isLink}}" style="{{linkStyle}}"><strong>只加這一則</strong><span style="font-size: 12px; color: #5C6270">公告、影片、活動頁</span></button>
+<button onClick="{{pickWatch}}" aria-pressed="{{isWatch}}" style="{{watchStyle}}"><strong>持續追蹤</strong><span style="font-size: 12px; color: #5C6270">頻道、播放清單、會更新的頁面</span></button>
+</div>
+<sc-if value="{{modeHint}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #9A3412">{{modeHintText}}</div></sc-if>
+</div>
+<sc-if value="{{isWatch}}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; gap: 8px; align-items: flex-start"><input type="checkbox" checked style="margin-top: 4px"><span>只收錄跟 TXT 有關的內容<br><span style="font-size: 12px; color: #5C6270">追蹤綜藝節目頻道這類多藝人來源時建議勾選</span></span></label>
+</sc-if>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">備註（選填）
+<input type="text" placeholder="例如：要先預約、和朋友一起去" style="height: 40px; padding: 0 12px; border: 1px solid #C7CBD3; border-radius: 8px; font: inherit">
+</label>
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="flex: 1; font-size: 12px; color: #5C6270">在手機上也可以把網址貼到 Discord 的 #新增網址 頻道。</span>
+<button onClick="{{submitAdd}}" style="height: 40px; padding: 0 18px; border-radius: 8px; border: 0; background: #2F4AC2; color: #FFFFFF; font-weight: 600">送出</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{lbOpen}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="圖片預覽" style="position: fixed; inset: 0; z-index: 50; background: rgba(15,17,22,0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px">
+<div style="width: min(880px, 100%); display: flex; align-items: center; gap: 12px; color: #FFFFFF">
+<span style="flex: 1; font-weight: 600">{{lbTitle}}</span>
+<span style="font-size: 13px; color: #C9CDD6">{{lbCounter}}</span>
+<button onClick="{{lbClose}}" aria-label="關閉" style="width: 40px; height: 40px; border: 0; border-radius: 8px; background: #2A2D35; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+<div style="width: min(880px, 100%); display: flex; align-items: center; gap: 12px">
+<button onClick="{{lbPrev}}" aria-label="上一張" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #2A2D35; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button>
+<div style="flex: 1; aspect-ratio: 4 / 3; border-radius: 10px; background: #3A3E48; display: flex; align-items: center; justify-content: center; color: #C9CDD6; font-size: 13px; gap: 8px"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="m21 16-5-5-9 9"></path></svg>原圖（示意）</div>
+<button onClick="{{lbNext}}" aria-label="下一張" style="flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #2A2D35; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+</div>
+<a href="#" style="color: #FFFFFF; font-size: 13px">開啟原文</a>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: 'feed', cat: 'all', unreadOnly: false, q: '',
+      read: { a6: true, a7: true }, zh: {}, star: { a5: true },
+      pins: { t1: true, t3: true }, open: {}, seen: {}, lb: null,
+      src: null, addOpen: false, addUrl: '', addMode: null, pending: [], watches: { w1: true, w2: true } };
+  }
+  renderVals() {
+    const S = this.state;
+    const set = (patch) => this.setState(patch);
+    const CAT = {
+      ticketing: ['售票', '#FFEDD5', '#9A3412'], announcement: ['公告', '#E0E7FF', '#3730A3'],
+      live: ['直播', '#FEE2E2', '#991B1B'], merch: ['商品', '#FCE7F3', '#9D174D'],
+      video: ['影片', '#DCFCE7', '#166534'], press: ['新聞', '#EEF0F4', '#334155'],
+      concert: ['演出', '#EDE9FE', '#5B21B6'], release: ['發行', '#FEF3C7', '#92400E'],
+      social: ['社群', '#E0F2FE', '#075985']
+    };
+    const TOPICS = {
+      t1: { title: '2027 巡演 台北場（示意）', short: '台北場', next: '一般售票 12/10（三）12:00 · 剩 13 天', items: ['a1', 'a8', 'a7'], newCount: 2 },
+      t2: { title: '2027 年曆組合預購（示意）', short: '年曆組合', next: '預購開始 12/3（三）11:00 · 剩 6 天', items: ['a4'], newCount: 1 },
+      t3: { title: '2026 日本粉絲見面會（示意）', short: '日本見面會', next: '活動已於 11/23 結束', items: ['a9'], newCount: 0, ended: true }
+    };
+    const ITEMS = [
+      { id: 'a1', img: { kind: 'photo', n: 1 }, cat: 'ticketing', urgent: true, topic: 't1', source: '新聞 · 遠雄創藝', lang: '繁中', time: '35 分鐘前',
+        title: '[示意] TXT 台北演唱會 會員預售 12/8、一般售票 12/10 中午開賣',
+        body: '主辦單位公布售票時程：會員預售 12/8（一）12:00、一般售票 12/10（三）12:00。票價與座位圖將另行公告。' },
+      { id: 'a3', img: { kind: 'video', n: 1, dur: 'LIVE' }, cat: 'live', urgent: true, source: 'YouTube · TXT OFFICIAL', lang: '韓文', time: '1 小時前',
+        title: '[LIVE] 투바투 연말 스페셜 라이브 예고 (예시)', titleZh: '[直播] TXT 年末特別直播預告（示意）',
+        body: '오늘 밤 9시(KST) 공식 채널에서 스페셜 라이브가 진행됩니다.',
+        bodyZh: '今晚 9 點（韓國時間；台灣時間 8 點）將在官方頻道進行特別直播。' },
+      { id: 'a2', img: { kind: 'photo', n: 1 }, cat: 'announcement', source: '日本官網 txt-official.jp', lang: '日文', time: '2 小時前',
+        title: '[ EVENT & LIVE ] ファンミーティング開催決定のお知らせ（サンプル）', titleZh: '[ 活動・演出 ] 粉絲見面會確定舉辦通知（示意）',
+        body: 'いつも応援いただきありがとうございます。この度、ファンミーティングの開催が決定いたしました。公演日程、会場、チケット受付方法の詳細は後日改めてお知らせいたします。',
+        bodyZh: '感謝大家一直以來的支持。這次確定舉辦粉絲見面會。演出日程、場地與票券受理方式，將於日後另行公告。',
+        summary: ['確定舉辦粉絲見面會', '日程、場地尚未公布', '票券受理方式日後公告'] },
+      { id: 'a8', img: { kind: 'photo', n: 3 }, cat: 'concert', topic: 't1', source: 'X · @TXT_bighit', lang: '英文', time: '4 小時前',
+        title: 'WORLD TOUR IN TAIPEI — Additional show added (sample)', titleZh: '世界巡演台北站 確定加場（示意）',
+        body: 'An additional show has been added. Ticketing details will follow.', bodyZh: '確定加開一場，售票資訊將另行公告。' },
+      { id: 'a4', img: { kind: 'photo', n: 4 }, cat: 'merch', topic: 't2', source: 'X · @TXT_bighit', lang: '英文', time: '5 小時前',
+        title: "2027 SEASON'S GREETINGS Pre-order Notice (sample)", titleZh: '2027 年曆組合 預購公告（示意）',
+        body: 'Pre-orders open on Weverse Shop. Please check the notice for components and the shipping schedule.',
+        bodyZh: '預購將於 Weverse Shop 開放。內容物與出貨時程請見公告。' },
+      { id: 'a10', img: { kind: 'photo', n: 2 }, manual: true, cat: 'concert', source: '手動新增 · 網頁', lang: '繁中', time: '20 分鐘前',
+        title: '[示意] 聯名快閃店 活動頁', body: '期間限定快閃店，現場販售聯名商品，入場需事先線上預約。', note: '週末去要先預約' },
+      { id: 'a5', img: { kind: 'video', n: 1, dur: '12:34' }, cat: 'video', source: 'YouTube · TXT OFFICIAL', lang: '韓文', time: '昨天',
+        title: '[T:TIME] 비하인드 EP.1 (예시)', titleZh: '[T:TIME] 幕後花絮 EP.1（示意）' },
+      { id: 'a6', cat: 'press', source: '新聞 · 韓文媒體', lang: '韓文', time: '昨天',
+        title: '투모로우바이투게더, 월드투어 추가 공연 확정 (예시)', titleZh: 'TXT 確定世界巡演加場（示意）',
+        body: '소속사는 추가 공연 일정과 예매 방법을 공식 채널을 통해 안내할 예정이라고 밝혔다.',
+        bodyZh: '經紀公司表示，加場日程與購票方式將透過官方頻道公告。' },
+      { id: 'a7', cat: 'announcement', topic: 't1', source: '新聞 · 遠雄創藝', lang: '繁中', time: '3 天前',
+        title: '[示意] TXT 台北演唱會 確定 2027 年 1 月登場', body: '主辦單位宣布演出日期與場地，售票資訊稍後公布。' }
+    ];
+    const byId = {}; ITEMS.forEach((i) => { byId[i.id] = i; });
+    const timeOf = (id) => (byId[id] ? byId[id].time : '11/20');
+    const titleOf = (id) => (byId[id] ? (byId[id].titleZh || byId[id].title) : '[示意] 見面會入場須知');
+    const q = S.q.trim().toLowerCase();
+    const match = (i) => !q || [i.title, i.titleZh, i.body, i.bodyZh].some((s) => s && s.toLowerCase().indexOf(q) >= 0);
+    const unreadOf = (c) => ITEMS.filter((i) => !S.read[i.id] && (c === 'all' || i.cat === c)).length;
+    const navBtn = (on) => 'width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 10px; border: 0; border-radius: 8px; font-size: 14px; text-align: left; ' +
+      (on ? 'background: #EEF1FD; color: #2F4AC2; font-weight: 600' : 'background: transparent; color: #15171C');
+    const cats = ['all', 'announcement', 'concert', 'ticketing', 'merch', 'release', 'video', 'live', 'social', 'press'].map((c) => ({
+      label: c === 'all' ? '全部' : CAT[c][0], count: unreadOf(c),
+      pick: () => set({ view: 'feed', cat: c }), style: navBtn(S.view === 'feed' && S.cat === c)
+    }));
+    const SRCS = [['yt', 'YT', 'YouTube', 'YouTube'], ['x', 'X', 'X', 'X'], ['jp', 'JP', '日本官網', '日本官網'], ['news', '新聞', '新聞', '新聞'], ['manual', '＋', '手動新增', '手動新增']];
+    const grpOf = (i) => { const r = SRCS.find((x) => i.source.indexOf(x[3]) === 0); return r ? r[0] : 'other'; };
+    const srcIcons = SRCS.map((r) => {
+      const n = ITEMS.filter((i) => grpOf(i) === r[0] && !S.read[i.id]).length, on = S.src === r[0];
+      return { mark: r[1], label: r[2], on: on, hasBadge: n > 0, badge: String(n),
+        rowStyle: 'width: 100%; display: flex; justify-content: space-between; align-items: center; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; font-size: 14px; text-align: left; ' + (on ? 'background: #EEF1FD; color: #2F4AC2; font-weight: 600' : 'background: transparent; color: #15171C'),
+        pick: () => set({ src: on ? null : r[0], view: 'feed' }),
+        tileStyle: 'position: relative; width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: ' + (r[1].length > 1 && r[1] !== 'YT' && r[1] !== 'JP' ? '13px' : '16px') + '; ' +
+          (r[0] === 'news' || r[0] === 'manual' ? 'background: #E3E5EA; color: #15171C; ' : 'background: #15171C; color: #FFFFFF; ') +
+          (on ? 'box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5px #2F4AC2' : '')
+      };
+    });
+    const inBookmarks = S.view === 'bookmarks';
+    const isPins = S.view === 'pins';
+    const tabSt = (on) => 'display: inline-flex; align-items: center; gap: 6px; height: 56px; padding: 0 4px; border: 0; background: transparent; font-size: 14px; border-bottom: 3px solid ' + (on ? '#2F4AC2; color: #15171C; font-weight: 700' : 'transparent; color: #3A3F4B; font-weight: 500');
+    const list = ITEMS
+      .filter((i) => (!S.src || grpOf(i) === S.src))
+      .filter((i) => match(i) && (inBookmarks ? S.star[i.id] : (S.cat === 'all' || i.cat === S.cat) && (!S.unreadOnly || !S.read[i.id])))
+      .sort((a, b) => (Number(!!b.urgent && !S.read[b.id]) - Number(!!a.urgent && !S.read[a.id])));
+    const items = (isPins ? [] : list).map((i) => {
+      const read = !!S.read[i.id], zh = !!S.zh[i.id], starred = !!S.star[i.id], c = CAT[i.cat];
+      const pinned = !!(i.topic && S.pins[i.topic]);
+      return {
+        ...i, catLabel: c[0], urgent: !!i.urgent && !read,
+        badgeStyle: 'padding: 2px 8px; border-radius: 4px; font-weight: 600; background: ' + c[1] + '; color: ' + c[2],
+        shownTitle: zh && i.titleZh ? i.titleZh : i.title,
+        shownBody: zh && i.bodyZh ? i.bodyZh : i.body,
+        hasBody: !!i.body && !i.summary, hasSummary: !!i.summary, summary: i.summary || [],
+        canTranslate: !!i.titleZh, zhLabel: zh ? '顯示原文' : '翻譯全文',
+        zhBtnStyle: 'height: 32px; padding: 0 12px; border-radius: 6px; font-size: 13px; font-weight: 500; border: 1px solid #2F4AC2; ' +
+          (zh ? 'background: #2F4AC2; color: #FFFFFF' : 'background: #FFFFFF; color: #2F4AC2'),
+        readLabel: read ? '標為未讀' : '標為已讀',
+        starred: starred, starLabel: starred ? '取消收藏' : '收藏', starFill: starred ? '#D97706' : 'none', starColor: starred ? '#B45309' : '#5C6270',
+        hasTopic: !!i.topic, topicTitle: i.topic ? TOPICS[i.topic].short : '',
+        pinLabel: pinned ? '已釘選主題' : '釘選這個主題',
+        pinBtnStyle: 'height: 32px; padding: 0 12px; border-radius: 6px; font-size: 13px; ' +
+          (pinned ? 'border: 1px solid #15171C; background: #15171C; color: #FFFFFF' : 'border: 1px solid #D5D8DF; background: #FFFFFF; color: #15171C'),
+        manual: !!i.manual, hasNote: !!i.note,
+        hasImg: !!i.img, isVideo: !!i.img && i.img.kind === 'video', isPhoto: !!i.img && i.img.kind === 'photo',
+        hasDur: !!(i.img && i.img.dur), dur: i.img ? i.img.dur : '',
+        hasMore: !!(i.img && i.img.n > 1), more: i.img ? i.img.n - 1 : 0,
+        thumbStyle: 'flex: none; position: relative; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #E6E8EE; display: flex; align-items: center; justify-content: center; ' +
+          'width: 176px; height: 99px',
+        openImg: () => set({ lb: { id: i.id, idx: 0 } }),
+        toggleZh: () => set({ zh: { ...S.zh, [i.id]: !zh } }),
+        toggleRead: () => set({ read: { ...S.read, [i.id]: !read } }),
+        toggleStar: () => set({ star: { ...S.star, [i.id]: !starred } }),
+        togglePin: () => set({ pins: { ...S.pins, [i.topic]: !pinned } }),
+        dotStyle: 'flex: none; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: ' + (read ? 'transparent' : '#2F4AC2') + '; border: 2px solid ' + (read ? '#C7CBD3' : '#2F4AC2'),
+        cardStyle: 'background: #FFFFFF; border: 1px solid ' + (i.urgent && !read ? '#F3B38D' : '#E3E5EA') + '; border-radius: 12px; padding: 16px 18px; ' + (read ? 'opacity: 0.65' : '')
+      };
+    });
+    const pins = Object.keys(TOPICS).filter((k) => S.pins[k]).map((k) => {
+      const t = TOPICS[k], open = !!S.open[k], newCount = S.seen[k] ? 0 : t.newCount;
+      const ids = t.items;
+      const timeline = k === 't3'
+        ? [{ time: '11/23', title: '[示意] 見面會當日入場須知' }, { time: '11/02', title: '[示意] 見面會舉辦公告' }]
+        : ids.map((id) => ({ time: timeOf(id), title: titleOf(id) }));
+      return {
+        title: t.title, next: t.next, ended: !!t.ended, subColor: t.ended ? '#5C6270' : '#9A3412',
+        hasNew: newCount > 0, newCount: newCount, open: open, openLabel: open ? '收合' : '查看 ' + timeline.length + ' 則相關資訊',
+        timeline: timeline,
+        cardStyle: 'background: #FFFFFF; border: 1px solid ' + (newCount > 0 ? '#2F4AC2' : '#E3E5EA') + '; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; ' + (t.ended ? 'background: #FAFAFB' : ''),
+        toggleOpen: () => set({ open: { ...S.open, [k]: !open }, seen: { ...S.seen, [k]: true } }),
+        unpin: () => set({ pins: { ...S.pins, [k]: false } }),
+        toBookmarks: () => { const st = { ...S.star }; t.items.forEach((id) => { st[id] = true; }); set({ star: st, pins: { ...S.pins, [k]: false } }); }
+      };
+    });
+    const u = S.addUrl.trim();
+    let det = null;
+    if (/^https?:\/\//.test(u)) {
+      if (/youtube\.com\/(watch|shorts)|youtu\.be\//.test(u)) det = { label: 'YouTube 影片', only: 'link' };
+      else if (/[?&]list=/.test(u)) det = { label: 'YouTube 播放清單', only: 'watch' };
+      else if (/youtube\.com\/(@|channel\/)/.test(u)) det = { label: 'YouTube 頻道', only: 'watch' };
+      else if (/(rss|feed|\.xml)/.test(u)) det = { label: 'RSS', only: 'watch' };
+      else det = { label: '一般網頁（追蹤時會在內容變動時通知）', only: null };
+    }
+    const mode = det && det.only ? det.only : (S.addMode || 'link');
+    const optStyle = (on, disabled) => 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px; border-radius: 10px; text-align: left; font-size: 14px; color: #15171C; ' +
+      (on ? 'border: 2px solid #2F4AC2; background: #EEF1FD' : 'border: 1px solid #D5D8DF; background: #FFFFFF') + (disabled ? '; opacity: 0.45' : '');
+    const WATCH = {
+      w1: { title: '週末綜藝節目頻道（示意）', kind: 'YouTube 頻道', status: '6 小時前有新影片', statusColor: '#5C6270' },
+      w2: { title: '聯名快閃店活動頁（示意）', kind: '網頁', status: '無法讀取（連續 3 次）', statusColor: '#B91C1C' }
+    };
+    const watches = Object.keys(WATCH).filter((k) => S.watches[k]).map((k) => ({ ...WATCH[k], remove: () => set({ watches: { ...S.watches, [k]: false } }) }));
+    const addVals = {
+      addOpen: S.addOpen, addUrl: S.addUrl,
+      onAddUrl: (e) => set({ addUrl: e.target.value }),
+      openAdd: () => set({ addOpen: true, addMode: null }),
+      openAddWatch: () => set({ addOpen: true, addMode: 'watch' }),
+      closeAdd: () => set({ addOpen: false }),
+      hasDetect: !!det, detectLabel: det ? det.label : '',
+      isLink: mode === 'link', isWatch: mode === 'watch',
+      linkStyle: optStyle(mode === 'link', det && det.only === 'watch'),
+      watchStyle: optStyle(mode === 'watch', det && det.only === 'link'),
+      pickLink: () => set({ addMode: 'link' }), pickWatch: () => set({ addMode: 'watch' }),
+      modeHint: !!(det && det.only), modeHintText: det && det.only === 'link' ? '單部影片只能加這一則；想追蹤整個頻道，請貼頻道網址。' : '頻道和播放清單會持續追蹤新影片。',
+      submitAdd: () => { if (!u) return; set({ addOpen: false, addUrl: '', pending: [{ url: u, label: mode === 'watch' ? '開始追蹤' : '新增一則' }].concat(S.pending) }); },
+      pending: S.pending, watches: watches
+    };
+    const pinNew = Object.keys(TOPICS).filter((k) => S.pins[k]).reduce((a, k) => a + (S.seen[k] ? 0 : TOPICS[k].newCount), 0);
+    const tag = (bg, fg) => 'flex: none; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; background: ' + bg + '; color: ' + fg;
+    const events = [
+      { tag: '直播', tagStyle: tag('#FEE2E2', '#991B1B'), title: '年末特別直播（示意）', when: '今天 20:00', countdown: '剩 7 小時' },
+      { tag: '售票', tagStyle: tag('#FFEDD5', '#9A3412'), title: '台北場 會員預售（示意）', when: '12/8（一）12:00', countdown: '剩 11 天' },
+      { tag: '商品', tagStyle: tag('#FCE7F3', '#9D174D'), title: '2027 年曆組合 預購開始（示意）', when: '12/3（三）11:00', countdown: '剩 6 天' }
+    ];
+    return {
+      ...addVals,
+      srcIcons, srcActive: !!S.src, clearSrc: () => set({ src: null }),
+      goFeed: () => set({ view: 'feed' }), showPins: () => set({ view: 'pins' }),
+      feedCurrent: S.view === 'feed' ? 'page' : 'false', bmCurrent: inBookmarks ? 'page' : 'false', pinsCurrent: isPins ? 'page' : 'false',
+      tabFeedStyle: tabSt(S.view === 'feed'), tabBmStyle: tabSt(inBookmarks), tabPinsStyle: tabSt(isPins),
+      isPinsView: isPins, showList: !isPins, unreadOnly: S.unreadOnly,
+      pinNewTotal: pinNew, pinNewAny: pinNew > 0,
+      lbOpen: !!S.lb,
+      lbTitle: S.lb ? (byId[S.lb.id].titleZh || byId[S.lb.id].title) : '',
+      lbCounter: S.lb ? (S.lb.idx + 1) + ' / ' + byId[S.lb.id].img.n : '',
+      lbClose: () => set({ lb: null }),
+      lbPrev: () => { const n = byId[S.lb.id].img.n; set({ lb: { ...S.lb, idx: (S.lb.idx + n - 1) % n } }); },
+      lbNext: () => { const n = byId[S.lb.id].img.n; set({ lb: { ...S.lb, idx: (S.lb.idx + 1) % n } }); },
+      q: S.q, onSearch: (e) => set({ q: e.target.value }),
+      cats, items, pins, events, hasPins: pins.length > 0,
+      isEmpty: !isPins && items.length === 0,
+      emptyText: q ? '找不到符合「' + S.q + '」的資訊。' : (inBookmarks ? '還沒有收藏。按卡片右上角的星號收藏。' : '這個分類沒有未讀資訊了。'),
+      listTitle: q ? '搜尋結果' : (inBookmarks ? '收藏' : '最新資訊'), listCount: items.length,
+      bookmarkCount: ITEMS.filter((i) => S.star[i.id]).length,
+      showBookmarks: () => set({ view: 'bookmarks' }), bookmarkNavStyle: navBtn(inBookmarks),
+      unreadTotal: unreadOf('all'),
+      unreadOnlyLabel: S.unreadOnly ? '只看未讀：開' : '只看未讀：關',
+      unreadOnlyStyle: 'height: 36px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 500; ' +
+        (S.unreadOnly ? 'border: 1px solid #15171C; background: #15171C; color: #FFFFFF' : 'border: 1px solid #D5D8DF; background: #FFFFFF; color: #15171C'),
+      toggleUnreadOnly: () => set({ unreadOnly: !S.unreadOnly }),
+      markAllRead: () => { const r = { ...S.read }; ITEMS.forEach((i) => { r[i.id] = true; }); set({ read: r }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
