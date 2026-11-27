@@ -1,0 +1,115 @@
+{
+  "youtube-txt": {
+    "enabled": true,
+    "phase": 1,
+    "channelId": "UCtiObj3CsEAdNU6ZPWDsddQ",
+    "filterByKeywords": false
+  },
+  "youtube-hybe": {
+    "enabled": true,
+    "phase": 1,
+    "channelId": "UC3IZKseVpdzPSBaWxBxundA",
+    "filterByKeywords": true
+  },
+  "jp-official": {
+    "enabled": true,
+    "phase": 1,
+    "listUrl": "https://txt-official.jp/news",
+    "extraPages": [
+      "https://txt-official.jp/schedule",
+      "https://txt-official.jp/ticket"
+    ],
+    "timezone": "+09:00"
+  },
+  "news-tw": {
+    "enabled": true,
+    "phase": 1,
+    "locale": {
+      "hl": "zh-TW",
+      "gl": "TW",
+      "ceid": "TW:zh-Hant"
+    },
+    "queries": [
+      "TXT 演唱會 台灣",
+      "TOMORROW X TOGETHER 台北",
+      "遠雄創藝 TXT"
+    ],
+    "filterByKeywords": true
+  },
+  "news-kr": {
+    "enabled": true,
+    "phase": 1,
+    "locale": {
+      "hl": "ko",
+      "gl": "KR",
+      "ceid": "KR:ko"
+    },
+    "queries": [
+      "투모로우바이투게더",
+      "투모로우바이투게더 대만"
+    ],
+    "filterByKeywords": true
+  },
+  "news-jp": {
+    "enabled": true,
+    "phase": 1,
+    "locale": {
+      "hl": "ja",
+      "gl": "JP",
+      "ceid": "JP:ja"
+    },
+    "queries": [
+      "TOMORROW X TOGETHER",
+      "TXT ライブ"
+    ],
+    "filterByKeywords": true
+  },
+  "x-official": {
+    "enabled": false,
+    "phase": 2,
+    "accounts": [
+      "TXT_bighit",
+      "TXT_members",
+      "TXT_bighit_jp"
+    ],
+    "_comment": "實作前確認帳號清單"
+  },
+  "ig-farglory": {
+    "enabled": false,
+    "phase": 2,
+    "username": "farglory_creative",
+    "filterByKeywords": true
+  },
+  "kr-official": {
+    "enabled": false,
+    "phase": 2,
+    "_comment": "BIGHIT MUSIC 官網 TXT 頁，實作前確認結構"
+  },
+  "weverse": {
+    "enabled": false,
+    "phase": 3,
+    "community": "https://weverse.io/txt",
+    "_comment": "先完成 SPEC.md 5.7 調查"
+  },
+  "weverse-shop": {
+    "enabled": false,
+    "phase": 3
+  },
+  "notify": {
+    "batchThreshold": 5,
+    "siteUrl": "https://{你的帳號}.github.io/txt-hub/"
+  },
+  "ai": {
+    "maxItemsPerRun": 30,
+    "summaryMinChars": 400
+  },
+  "news": {
+    "fetchOgImage": false,
+    "_comment": "開啟後只讀新聞原文頁的 <head> 取 og:image，見 SPEC.md 5.9"
+  },
+  "images": {
+    "maxPerItem": 4,
+    "minSizePx": 100,
+    "refreshExpiringWithinDays": 14
+  }
+}

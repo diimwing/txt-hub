@@ -1,0 +1,20 @@
+{
+  "_comment": "多藝人來源（HYBE LABELS、遠雄創藝、新聞）用這份清單過濾。符合任一 include 才收錄。英文 TXT 要用整詞比對（\\bTXT\\b），避免誤判。",
+  "include": [
+    "TXT",
+    "TOMORROW X TOGETHER",
+    "투모로우바이투게더",
+    "투바투",
+    "トゥモロー・バイ・トゥギャザー",
+    "SOOBIN", "YEONJUN", "BEOMGYU", "TAEHYUN", "HUENINGKAI", "HUENING KAI",
+    "수빈", "연준", "범규", "태현", "휴닝카이",
+    "スビン", "ヨンジュン", "ボムギュ", "テヒョン", "ヒュニンカイ",
+    "秀彬", "然竣", "杋圭", "泰賢", "休寧凱"
+  ],
+  "_comment_members": "單獨的成員名（例如「태현」「秀彬」）容易誤判：只有在同時出現 TXT 相關詞，或來源本身就是 TXT 專屬時，才用成員名判定。",
+  "memberOnlyRequiresGroupContext": true,
+  "exclude": [
+    ".txt 檔",
+    "txt file"
+  ]
+}
