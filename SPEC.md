@@ -3,7 +3,7 @@
 > 給 Claude Code 讀的主要規格文件。實作任何功能前先讀完相關章節。
 > 規格與實作衝突時，以本文件為準；需要改規格時，先在對話中提出，確認後再改這份文件。
 
-最後更新：2026-11-27
+最後更新：2026-11-27（Phase 1 第 1 步：Node 版本、AI_MODEL、10.0 標題、5.2 型別位置、note 欄位、PipelineState Partial、pnpm run fetch）
 
 ---
 
@@ -58,7 +58,7 @@
 ### 技術選型
 | 層 | 選擇 | 理由 |
 |---|---|---|
-| 語言 | TypeScript（Node.js 22 LTS 以上） | 抓取端和前端共用型別 |
+| 語言 | TypeScript（Node.js 26，版本寫在根目錄 `package.json` 的 `engines.node`，本機與 Actions 共用） | 抓取端和前端共用型別 |
 | 套件管理 | pnpm workspace（monorepo） | `packages/shared` 放共用型別 |
 | 抓取 | `rss-parser`、`cheerio`、原生 `fetch` | 輕量，不需要 headless browser（Phase 3 的 Weverse 例外） |
 | AI | `LLMProvider` 介面，預設 Gemini，可換 Claude | 先用免費額度，之後換模型只改環境變數 |
@@ -135,7 +135,8 @@ txt-hub/
 ### 5.2 共用介面
 
 ```ts
-// packages/fetcher/src/sources/types.ts
+// packages/fetcher/src/sources/types.ts：只放 fetcher 內部的介面（SourceFetcher、FetchContext、Logger）。
+// RawItem、SourceConfig 等資料型別定義在 packages/shared/src/types.ts，這裡只 import，不重複定義。
 export interface SourceFetcher {
   id: SourceId;
   /** 回傳原始資料，不做 AI 處理。失敗時丟出錯誤，由管線記錄並略過此來源。 */
@@ -158,6 +159,8 @@ export interface RawItem {
   author?: string;
   images?: ItemImage[]; // 原文附帶的圖片，見 5.9
   sourceLabel?: string; // 來源自己的分類標籤，例如 txt-official.jp 的 "[ EVENT & LIVE ]"
+  watchId?: string;     // sourceId 為 'watch' 時，對應 config/watch.json 的 id
+  note?: string;        // manual／watch 的使用者備註（5.10），normalize 時帶到 Item.note
 }
 ```
 
@@ -364,6 +367,7 @@ export interface Item {
   author?: string;
   images?: ItemImage[];     // 最多 4 張，第一張當縮圖；見 5.9
   lang: Lang;
+  note?: string;            // manual／watch 的使用者備註（5.10），前端顯示在卡片上
 
   // AI 產生
   ai: {
@@ -431,12 +435,12 @@ export interface TimedEvent {
 }
 
 export interface PipelineState {
-  sources: Record<SourceId, {
+  sources: Partial<Record<SourceId, { // Partial：第一次執行或新來源還沒有紀錄
     lastSuccessAt?: string;
     lastCursor?: string;    // 例如 X 的 since_id
     consecutiveFailures: number;
     lastError?: string;
-  }>;
+  }>>;
   notified: {
     items: string[];        // 已推播的 item id（保留最近 2000 筆）
     reminders: string[];    // `${eventId}:${offset}`，避免重複提醒
@@ -499,7 +503,8 @@ export interface UserStateStore {
 9. **reminders**：檢查 `events.json`，發送活動前提醒。
 10. Actions 執行 `git commit` 並 push（沒有變更時不 commit）。
 
-**本機執行：** `pnpm fetch` 跑完整管線；`pnpm fetch --source jp-official --dry-run` 只跑單一來源、不寫檔、不推播。開發時一律先用 `--dry-run`。
+**本機執行：** `pnpm run fetch` 跑完整管線；`pnpm run fetch --source jp-official --dry-run` 只跑單一來源、不寫檔、不推播。開發時一律先用 `--dry-run`。
+（必須寫 `pnpm run fetch`：`pnpm fetch` 是 pnpm 的內建指令，會去預先下載套件，不會執行管線。）
 
 ## 8. AI 處理
 
@@ -513,7 +518,8 @@ export interface LLMProvider {
 }
 ```
 - 環境變數：`AI_PROVIDER`（`gemini` | `claude`）、`AI_MODEL`、`GEMINI_API_KEY`、`ANTHROPIC_API_KEY`。
-- **不要把模型名稱寫死在程式碼裡**。模型版本更新很快，預設值放在 `config/`，擁有者從 Google AI Studio 或 Anthropic Console 挑當下的 Flash／Haiku 等級模型。
+- **模型名稱只從環境變數 `AI_MODEL` 讀取**，不寫死在程式碼裡，`config/` 也不放預設值。擁有者從 Google AI Studio 或 Anthropic Console 挑當下的 Flash／Haiku 等級模型，設成 Actions Variable。
+- 沒有設定 `AI_MODEL` 時，管線直接失敗，並在 Discord `#系統` 發一則訊息說明缺少 `AI_MODEL`（只說明缺少哪個變數，不印出任何環境變數的值）。
 - Gemini 免費方案有每分鐘、每日請求上限：管線要依 429 回應的建議時間退避重試，並控制每分鐘請求數。
 - 注意：Gemini 免費方案的資料可能會被用來改進 Google 的產品。這個專案只處理公開資訊，可以接受。
 
@@ -632,7 +638,7 @@ export interface LLMProvider {
 
 ## 10. 前端
 
-### 10.0 兩個頁面
+### 10.0 頁面與路由
 | 路由 | 頁面 | 用途 |
 |---|---|---|
 | `#/` | **首頁** | 打開網站的預設頁。只放最重要的資訊和最新幾則，一眼看完 |
@@ -806,9 +812,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm }
+        with: { node-version-file: package.json, cache: pnpm }  # 讀取 engines.node
       - run: pnpm install --frozen-lockfile
-      - run: pnpm fetch
+      - run: pnpm run fetch
         env:
           AI_PROVIDER: ${{ vars.AI_PROVIDER }}
           AI_MODEL: ${{ vars.AI_MODEL }}
