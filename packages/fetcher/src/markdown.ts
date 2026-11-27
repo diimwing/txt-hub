@@ -1,0 +1,116 @@
+/**
+ * HTML → simplified Markdown (SPEC 10.8).
+ * Allowed: paragraphs, `##` headings, lists, bold, links, line breaks. Everything else
+ * (images, colors, underline, tables, scripts) is dropped or flattened to plain text.
+ *
+ * Line breaks (`<br>`) become a plain "\n" (not Markdown's "two trailing spaces"),
+ * so AI translation can't silently lose them; the frontend renders with `breaks: true`.
+ */
+import TurndownService from 'turndown';
+
+export const MAX_BODY_CHARS = 20_000;
+export const TRUNCATED_NOTE = '（內容過長，請開啟原文）';
+
+export interface HtmlToMarkdownOptions {
+  /** Used to turn relative links into absolute ones. */
+  baseUrl: string;
+  maxChars?: number;
+}
+
+function createService(baseUrl: string): TurndownService {
+  const td = new TurndownService({
+    headingStyle: 'atx',
+    bulletListMarker: '-',
+    strongDelimiter: '**',
+    emDelimiter: '_',
+    linkStyle: 'inlined',
+  });
+
+  // Custom rules beat turndown's built-in ones; `remove()` does not, so drop media with a rule.
+  const DROP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'IFRAME', 'IMG', 'PICTURE', 'VIDEO', 'AUDIO', 'SVG', 'FORM', 'BUTTON']);
+  td.addRule('dropMedia', {
+    filter: (node) => DROP.has(node.nodeName.toUpperCase()),
+    replacement: () => '',
+  });
+
+  // turndown escapes every `[`, `]`, `-`, `+`, `.`… which turns 「[福岡]」 into 「\[福岡\]」 and
+  // pollutes AI input and search. Only escape what would actually change the structure.
+  td.escape = (text: string) =>
+    text
+      .replace(/\\/g, '\\\\')
+      .replace(/([*_`])/g, '\\$1')
+      .replace(/^(\s*)([#>])/gm, '$1\\$2')
+      .replace(/^(\s*)([-+])(\s)/gm, '$1\\$2$3')
+      .replace(/^(\s*\d+)\.(\s)/gm, '$1\\.$2')
+      .replace(/\]\(/g, ']\\(');
+
+  // Collapse all heading levels to `##`.
+  td.addRule('heading', {
+    filter: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+    replacement: (content) => {
+      const text = content.replace(/\n+/g, ' ').trim();
+      return text ? `\n\n## ${text}\n\n` : '';
+    },
+  });
+
+  td.addRule('lineBreak', { filter: 'br', replacement: () => '\n' });
+
+  // Italic / underline / strike / code are not allowed: keep only the text.
+  td.addRule('flatten', {
+    filter: ['em', 'i', 'u', 's', 'del', 'code', 'mark', 'small', 'sub', 'sup'],
+    replacement: (content) => content,
+  });
+
+  td.addRule('link', {
+    filter: (node) => node.nodeName === 'A' && !!node.getAttribute('href'),
+    replacement: (content, node) => {
+      const text = content.trim();
+      const href = absoluteHttpUrl((node as HTMLElement).getAttribute('href') ?? '', baseUrl);
+      if (!href) return text;
+      return text ? `[${text}](${href})` : '';
+    },
+  });
+
+  // Tables, blockquotes, code blocks → plain paragraphs.
+  td.addRule('blockFlatten', {
+    filter: ['table', 'blockquote', 'pre'],
+    replacement: (content) => `\n\n${content.trim()}\n\n`,
+  });
+  td.addRule('cell', {
+    filter: ['th', 'td'],
+    replacement: (content) => `${content.trim()} `,
+  });
+  td.addRule('row', {
+    filter: 'tr',
+    replacement: (content) => `${content.trim()}\n`,
+  });
+
+  td.addRule('hr', { filter: 'hr', replacement: () => '\n\n' });
+
+  return td;
+}
+
+/** Returns an absolute http(s) URL, or null for javascript:, mailto:, invalid, etc. */
+export function absoluteHttpUrl(href: string, baseUrl: string): string | null {
+  try {
+    const u = new URL(href.trim(), baseUrl);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function htmlToMarkdown(html: string, opts: HtmlToMarkdownOptions): string {
+  const md = createService(opts.baseUrl).turndown(html);
+  const cleaned = md
+    .replace(/ /g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return truncate(cleaned, opts.maxChars ?? MAX_BODY_CHARS);
+}
+
+export function truncate(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  return `${text.slice(0, maxChars - TRUNCATED_NOTE.length - 2).trimEnd()}\n\n${TRUNCATED_NOTE}`;
+}

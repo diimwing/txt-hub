@@ -8,6 +8,11 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@txt-hub/shared": "workspace:*"
+    "@txt-hub/shared": "workspace:*",
+    "cheerio": "^1.2.0",
+    "turndown": "^7.2.5"
+  },
+  "devDependencies": {
+    "@types/turndown": "^5.0.6"
   }
 }

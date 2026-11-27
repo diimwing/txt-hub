@@ -1,7 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // turndown's types are written against DOM nodes (HTMLElement).
+    "lib": ["ES2023", "DOM"]
   },
   "include": ["src", "test"]
 }

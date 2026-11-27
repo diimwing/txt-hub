@@ -1,12 +1,14 @@
 # PROGRESS
 
 ## 目前進度
-Phase 1 第 1 步完成。下一步：第 2 步 `jp-official` fetcher + fixture 測試。
+Phase 1 第 2 步完成。下一步：第 3 步 `youtube-txt`、`youtube-hybe` fetcher。
 
 ## 已完成
 - **第 1 步：monorepo、shared 型別、CLAUDE.md**：建立 pnpm workspace（`packages/shared`、`packages/fetcher`、`packages/web` 空殼），照 SPEC 第 6 章寫 `packages/shared/src/types.ts`，`fetcher` 加入 `sources/types.ts` 和讀取 `config/` 的 `config.ts`。驗證：`pnpm test` 14 個測試全過（列舉不重複、數量符合 SPEC；真實 `config/` 只有已知來源 ID、只啟用 Phase 1、`ai` 區塊沒有 model）；`pnpm typecheck` 通過，並用一行故意的型別錯誤確認 `tsc` 會擋下。
+- **第 2 步：`jp-official` fetcher + fixture 測試**：先把真實的列表頁和兩篇內頁存成 `packages/fetcher/test/fixtures/jp-official/`，再寫 parser（`src/sources/jp-official.ts`）、共用 HTTP client（`src/http.ts`）、HTML 轉簡化 Markdown（`src/markdown.ts`）、圖片過濾（`src/images.ts`）。驗證：`pnpm test` 38 個測試全過（fixture 解析出 10 則、分類標籤、JST 日期、Markdown 內文、內文圖片；HTTP 重試／逾時／同網域間隔／5 MB 上限；單篇內頁失敗不影響其他篇；列表解析不到時丟錯）；`pnpm typecheck` 通過；測試通過後用真實網路跑一次，抓到當天 2 篇，內文與圖片正確。
 
 ## 決策紀錄
+### 第 1 步
 - **pnpm 透過 corepack**：Node 26 沒有內建 corepack，先 `npm install -g corepack` 再 `corepack use pnpm@12.23.0`；`packageManager` 欄位鎖定版本（含 sha512）。
 - **Node 版本**：`engines.node` 寫 `26.x`，Actions 用 `node-version-file: package.json` 讀取，本機與 Actions 一致。
 - **測試框架用 Vitest**；TypeScript 用 7.0.2。
@@ -16,14 +18,32 @@ Phase 1 第 1 步完成。下一步：第 2 步 `jp-official` fetcher + fixture 
 - **web 先不裝 Vite／React**：第 8 步才需要，避免第 1 步範圍擴大。
 - **tsconfig 額外開 `noUncheckedIndexedAccess`**：解析 HTML／RSS 時，陣列和物件取值較常出現 undefined，提早由型別擋下。
 - **`pnpm fetch` 改成 `pnpm run fetch`**：`pnpm fetch` 是 pnpm 內建指令（預先下載套件），不會執行自訂 script。
-
 - **設計稿放在 `docs/design/`**（擁有者提供）：第 8 步做前端時照設計稿的版面、尺寸、顏色，樣式整理成 CSS 變數，不照搬 inline style。已寫進 CLAUDE.md 和 SPEC 10.1、10.3。
-
 - **`#/pins` 的資訊列表重用全部資訊頁的卡片元件**：行為一致，不必維護兩套；點釘選卡片篩選時也算「看過」，呼叫 `markPinSeen`，否則篩選後仍顯示「N 則新動態」會很奇怪。
 - **沒有釘選時顯示說明文字**：設計稿沒畫空狀態，我自行補上，第 8.5 步實作前可再調整。
 
+### 第 2 步
+- **txt-official.jp 的實際結構和 SPEC 5.4 描述略有不同**：
+  - 分類標籤 `[ RELEASE ]` 是標題旁**獨立的元素**，不在標題文字裡；標題本身也可能以方括號開頭（例如 `[SOOBIN's Birthday Cake] …`）。parser 依元素分開取，不從標題字串切。
+  - 列表頁只有第一頁（10 則）是伺服器渲染，分頁是 JavaScript 按鈕，網址沒有頁碼，所以只抓第一頁。若第一頁 10 則全部在抓取範圍內，記一則 warn（可能漏掉更舊的）。
+  - 內頁的 `og:image` 是全站共用的預設圖（`og:url` 指向首頁），不是文章圖。改成只在 `og:url` 等於文章網址時才用 `og:image`，否則取內文 `.ck-content` 裡的圖片。
+  - 沒有 robots.txt（回傳 404 頁面）。
+- **日期比對用 JST 日曆日**：列表只有日期沒有時間，`publishedAt` 固定 00:00。若用時間點比對，當天稍晚發的文章會比 `since` 早而被漏掉；所以改成「日期 ≥ `since` 的 JST 日期」就收，重複的交給第 4 步 dedupe。代價是當天的文章每次執行都會重抓內頁（一天最多約 10 篇，每篇間隔 1 秒）。
+- **單篇內頁抓取失敗就先略過**，記 warn，不讓整個來源失敗；文章還在日期範圍內，下次執行會再試。列表頁失敗或解析不到任何一則才丟錯（可能是網站改版）。
+- **HTTP client 用工廠函式注入**（`createJpOfficialFetcher({ http })`），不改 SPEC 5.2 的 `FetchContext`；測試時換成假的 client，不打真實網路。
+- **User-Agent 用通用字串** `txt-hub/0.1 (personal news aggregator)`，不含 GitHub 帳號或 repo 網址，避免把擁有者資訊送給外部網站。
+- **4xx（429 除外）不重試**：重試也不會變好；5xx、網路錯誤、逾時照 SPEC 重試 2 次（1 秒、2 秒）。
+- **Markdown 的換行用 `\n`**，不用標準 Markdown 的「行尾兩個空白」，避免 AI 翻譯時把行尾空白吃掉；前端 Markdown renderer 要開 `breaks: true`（第 8 步）。
+- **Markdown 只跳脫真的會改變結構的字元**（`* _ \``、行首的 `# > - + 1.`）：turndown 預設會跳脫所有方括號，「[福岡]」會變成「\[福岡\]」，對 AI 和搜尋都是雜訊。
+- **turndown 需要 DOM 型別**：fetcher 的 tsconfig 加 `lib: DOM`（只影響型別，不影響執行）。
+- **開啟 `erasableSyntaxOnly`**：Node 26 可以直接執行 `.ts`，但只支援「去掉型別就能跑」的語法（不能用 enum、constructor 參數屬性）。開這個選項讓 tsc 提早擋下，之後管線可以直接用 `node` 執行，不需要 tsx。
+
 ## 待解決
-（目前沒有）
+需要擁有者確認是否寫進 SPEC（實作已照下面的做法，SPEC 尚未修改）：
+1. **SPEC 5.4**：改寫成實際結構——分類標籤是獨立元素；只抓列表第一頁。
+2. **SPEC 5.9 表格的 txt-official.jp 列**：「內頁的 `og:image`；沒有的話取內文第一張 `<img>`」改成「優先取內文圖片；`og:image` 只在 `og:url` 是文章本身時才用（目前是全站預設圖）」。另外 SPEC 只寫「第一張」，實作會取內文所有圖片，最多 4 張（照 5.9 的上限）。
+3. **SPEC 10.8「全文的資料格式」**：補一句「換行存成 `\n`，前端 renderer 開 `breaks: true`」。
+4. **效能改進（可選）**：在 `FetchContext` 加 `isKnown(externalId)`，讓 fetcher 跳過已經存過的文章、不重抓內頁。要改 SPEC 5.2 的介面，建議第 6 步做 store 時再一起決定。
 
 ## SPEC 變更
 - 第 3 章技術選型：Node 版本改成 26，由 `package.json` 的 `engines.node` 統一管理。
@@ -40,3 +60,4 @@ Phase 1 第 1 步完成。下一步：第 2 步 `jp-official` fetcher + fixture 
   - 10.5：釘選卡片下方加上資訊列表（擁有者選的 B 方案）：預設列出所有釘選主題的資訊，點卡片只看該主題，有「只看未讀」切換，條件寫進 URL。
   - 10.0：入口表新增「釘選主題 → `#/pins`」。
   - 10.1、10.3：設計稿位置改成 `docs/design/`，樣式整理成 CSS 變數。
+- 第 2 步：沒有修改 SPEC（待確認的修改見「待解決」）。
