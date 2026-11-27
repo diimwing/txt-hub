@@ -818,8 +818,8 @@ jobs:
           DISCORD_WEBHOOK_NEWS: ${{ secrets.DISCORD_WEBHOOK_NEWS }}
           DISCORD_WEBHOOK_SYSTEM: ${{ secrets.DISCORD_WEBHOOK_SYSTEM }}
           DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
-          DISCORD_INTAKE_CHANNEL_ID: ${{ vars.DISCORD_INTAKE_CHANNEL_ID }}
-          DISCORD_OWNER_USER_ID: ${{ vars.DISCORD_OWNER_USER_ID }}
+          DISCORD_INTAKE_CHANNEL_ID: ${{ secrets.DISCORD_INTAKE_CHANNEL_ID }}
+          DISCORD_OWNER_USER_ID: ${{ secrets.DISCORD_OWNER_USER_ID }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -892,7 +892,7 @@ jobs:
 | Discord 伺服器 | 建一個私人伺服器，開 `#緊急通知`、`#新消息`、`#系統`、`#新增網址` 四個頻道 | — |
 | Discord Webhook | 頻道設定 → 整合 → Webhook → 新增 → 複製網址（前三個頻道各一個） | Secrets `DISCORD_WEBHOOK_URGENT`、`DISCORD_WEBHOOK_NEWS`、`DISCORD_WEBHOOK_SYSTEM` |
 | （P1.5）Discord Bot | Developer Portal → New Application → Bot → 重設並複製 token；開啟 Message Content Intent；OAuth2 產生邀請連結加入伺服器 | Secret `DISCORD_BOT_TOKEN` |
-| （P1.5）ID | Discord 設定 → 進階 → 開啟開發者模式 → 對 `#新增網址` 和自己的頭像按右鍵「複製 ID」 | Variables `DISCORD_INTAKE_CHANNEL_ID`、`DISCORD_OWNER_USER_ID` |
+| （P1.5）ID | Discord 設定 → 進階 → 開啟開發者模式 → 對 `#新增網址` 和自己的頭像按右鍵「複製 ID」 | Secrets `DISCORD_INTAKE_CHANNEL_ID`、`DISCORD_OWNER_USER_ID`（不是密碼，但 repo 是公開的，放 Secrets 可避免出現在執行紀錄裡） |
 | GitHub Pages | Repo Settings → Pages → Source 選 GitHub Actions | — |
 | Actions 權限 | Settings → Actions → General → Workflow permissions 選 Read and write | — |
 | （P2）X API | X Developer Console → 建立 App → 儲值 credits → 設定消費上限 | Secret `X_BEARER_TOKEN` |
